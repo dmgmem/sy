@@ -128,7 +128,9 @@ legend { font-weight: 600; margin-bottom: 8px; }
 .vrow input { flex: 1; }
 .vrow select { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-height: 44px; max-width: 34%; }
 @media (max-width: 599px) { .vrow { flex-wrap: wrap; } .vrow input { flex: 1 1 calc(100% - 92px); } .vrow select { max-width: none; flex: 1; } }
-#status { min-height: 1.5em; font-weight: 600; }
+/* Stays in view while the parent scrolls to a folder far down the sheet. */
+#status { position: sticky; top: 0; z-index: 2; font-weight: 600; background: var(--plank); color: var(--ink); border-radius: 10px; padding: 12px 14px; box-shadow: 0 4px 10px rgba(0,0,0,.18); }
+#status:empty { display: none; }
 .muted { color: #4a5272; }
 @media (prefers-reduced-motion: reduce) { .cover, #gear.holding { transition: none; } .book:active .cover, .book.pulled .cover { transform: none; } }
 </style>
@@ -363,12 +365,16 @@ async function renderAdmin() {
   if (!fs.length) box.innerHTML = '<p class="muted">아직 폴더가 없어요. 위에서 첫 폴더를 만들어 주세요.</p>';
   for (const f of fs) {
     const card = document.createElement('section'); card.className = 'card';
-    card.innerHTML = `<div class="fhead"><span class="chip">${icon(f.sym)}</span><input type="text" maxlength="20" aria-label="폴더 이름"><label class="btn primary">영상 추가<input type="file" accept="video/*" multiple hidden></label><button class="btn danger">폴더 삭제</button></div>`;
+    card.innerHTML = `<div class="fhead"><span class="chip">${icon(f.sym)}</span><input type="text" maxlength="20" aria-label="폴더 이름"><label class="btn primary">갤러리에서 추가<input type="file" accept="video/*" multiple hidden></label><label class="btn">내 파일에서 추가 (원래 이름)<input type="file" multiple hidden data-any></label><button class="btn danger">폴더 삭제</button></div>`;
     paint(card.querySelector('.chip'), f.color);
     const nameIn = card.querySelector('input[type=text]'); nameIn.value = f.name;
     nameIn.onchange = async () => { const n = nameIn.value.trim(); if (!n) { nameIn.value = f.name; return; }
       await tx('folders', 'readwrite', t => req(t.objectStore('folders').put({ ...f, name: n }))); f.name = n; status('폴더 이름을 바꿨어요.'); };
-    card.querySelector('input[type=file]').onchange = e => addVideos(f, [...e.target.files], e.target);
+    // No accept filter on the second picker: Android then opens the file browser, which keeps real file names; non-videos are skipped here.
+    card.querySelectorAll('input[type=file]').forEach(inp => inp.onchange = e => {
+      const all = [...e.target.files], vids = all.filter(x => x.type.startsWith('video/') || /\.(mp4|m4v|mov|webm|mkv|3gp|avi)$/i.test(x.name));
+      addVideos(f, vids, e.target, all.length - vids.length);
+    });
     twoStep(card.querySelector('.btn.danger'), '폴더 삭제', async () => {
       await tx(['folders', 'videos'], 'readwrite', async t => {
         const vs = await req(t.objectStore('videos').index('folder').getAllKeys(f.id));
@@ -401,7 +407,7 @@ function titleFor(file, n) {
   return !base || /^[\d\s:_-]+$/.test(base) || /^(video|media|document)[:_-]?\d+$/i.test(base) ? `영상 ${n}` : base;
 }
 
-async function addVideos(f, files, input) {
+async function addVideos(f, files, input, skipped = 0) {
   let ok = 0; const failed = [];
   const have = (await videosIn(f.id)).length;
   let lock = null; try { lock = await navigator.wakeLock?.request('screen'); } catch {} // a sleeping screen stops the import
@@ -419,9 +425,10 @@ async function addVideos(f, files, input) {
   }
   lock?.release().catch(() => {}); log(null);
   input.value = '';
-  status(failed.length
+  status((failed.length
     ? `"${f.name}"에 ${ok}개를 넣었고, ${failed.length}개는 넣지 못했어요: ${failed.slice(0, 5).join(', ')}${failed.length > 5 ? ` 외 ${failed.length - 5}개` : ''}. 저장 공간이 부족하면 QuotaExceededError로 나와요.`
-    : `"${f.name}"에 영상 ${ok}개를 넣었어요. 제목은 아래에서 바꿀 수 있어요.`);
+    : `"${f.name}"에 영상 ${ok}개를 넣었어요. 제목은 아래에서 바꿀 수 있어요.`)
+    + (skipped ? ` 영상이 아닌 파일 ${skipped}개는 건너뛰었어요.` : ''));
   renderAdmin();
 }
 
