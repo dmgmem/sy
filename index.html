@@ -37,10 +37,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
 svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .view { min-height: 100%; padding: calc(16px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); }
-.top { display: flex; align-items: center; justify-content: flex-end; min-height: 56px; }
+.top { display: flex; align-items: center; justify-content: flex-end; gap: 16px; min-height: 56px; }
+/* Search: a plain white field on the shelf; results replace the folder row with books from every folder. */
+.find { flex: 1; min-width: 0; max-width: 520px; display: flex; align-items: center; gap: 10px; background: #fff; color: var(--ink); border-radius: 999px; padding: 0 18px; min-height: 52px; }
+.find svg.i { font-size: 24px; flex: none; }
+#q { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 1.15rem; color: var(--ink); user-select: text; -webkit-user-select: text; }
+#q:focus { outline: none; }
+.find:focus-within { outline: 4px solid var(--plank); outline-offset: 2px; }
+#q::placeholder { color: #5d6585; }
 
 /* Parent entry: hold for 2s; the plank colour fills in while held. */
-#gear { width: 52px; height: 52px; border: 0; border-radius: 50%; font-size: 26px; color: var(--on-shelf);
+#gear { flex: none; width: 52px; height: 52px; border: 0; border-radius: 50%; font-size: 26px; color: var(--on-shelf);
   background: linear-gradient(var(--plank), var(--plank)) bottom / 100% 0% no-repeat, rgba(255,255,255,.12);
   display: grid; place-items: center; }
 #gear.holding { background-size: 100% 100%, auto; color: var(--ink); transition: background-size 2s linear, color .3s 1.7s; }
@@ -142,6 +149,7 @@ legend { font-weight: 600; margin-bottom: 8px; }
   <symbol id="s-book" viewBox="0 0 24 24"><path d="M2 5c3-1.5 6.5-1.5 10 1 3.5-2.5 7-2.5 10-1v14c-3-1.5-6.5-1.5-10 1-3.5-2.5-7-2.5-10-1z"/><path d="M12 6v14"/></symbol>
   <symbol id="s-leaf" viewBox="0 0 24 24"><path d="M5 20c0-9 6-15 15-15 0 9-6 15-15 15z"/><path d="M5 20 14 11"/></symbol>
   <symbol id="s-talk" viewBox="0 0 24 24"><rect x="1.5" y="6" width="10" height="11" rx="1.5"/><rect x="12.5" y="6" width="10" height="11" rx="1.5"/><text x="6.5" y="14.6" text-anchor="middle" font-size="7.5" font-family="Jua, sans-serif" fill="currentColor" stroke="none">가</text><text x="17.5" y="14.6" text-anchor="middle" font-size="7.5" font-family="Jua, sans-serif" fill="currentColor" stroke="none">A</text></symbol>
+  <symbol id="s-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
   <symbol id="s-play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></symbol>
   <symbol id="s-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></symbol>
   <symbol id="s-blocks" viewBox="0 0 24 24"><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/><rect x="8" y="3" width="8" height="8" rx="1"/></symbol>
@@ -151,8 +159,13 @@ legend { font-weight: 600; margin-bottom: 8px; }
 </svg>
 
 <main id="home" class="view">
-  <div class="top"><button id="gear" aria-label="부모 설정: 2초 동안 길게 누르세요"><svg class="i"><use href="#s-gear"/></svg></button></div>
+  <div class="top">
+    <label class="find"><svg class="i" aria-hidden="true"><use href="#s-search"/></svg><input type="search" id="q" placeholder="제목으로 찾기" aria-label="영상 제목으로 찾기" autocomplete="off" enterkeyhint="search"></label>
+    <button id="gear" aria-label="부모 설정: 2초 동안 길게 누르세요"><svg class="i"><use href="#s-gear"/></svg></button>
+  </div>
   <div id="folders" class="shelf folders"></div>
+  <div id="results" class="shelf videos" hidden></div>
+  <div id="noResult" class="empty" hidden>찾는 영상이 없어요</div>
   <div id="homeEmpty" class="empty" hidden><svg class="i"><use href="#s-shelf"/></svg><span id="homeMsg">책장이 아직 비어 있어요</span><small>부모님: 오른쪽 위 톱니바퀴를 2초 동안 누르면 폴더와 영상을 넣을 수 있어요.</small></div>
 </main>
 
@@ -275,7 +288,28 @@ async function showHome() {
   $('folders').replaceChildren(...fs.map(f => bookButton(f.name, f.color, icon(f.sym), () => openFolder(f, true))));
   $('homeEmpty').hidden = fs.length > 0;
   $('folder').hidden = true; $('home').hidden = false; fillRows($('folders'));
+  if ($('q').value.trim()) search(); // coming back from a video keeps the search results
 }
+
+// Find by any part of the title, across every folder; books keep their folder's cloth colour.
+const norm = s => s.normalize('NFC').toLowerCase().replace(/\s+/g, '');
+let searchSeq = 0;
+async function search() {
+  const q = norm($('q').value), seq = ++searchSeq;
+  const searching = q.length > 0;
+  $('folders').hidden = searching; $('results').hidden = !searching; $('noResult').hidden = true;
+  if (!searching) { $('homeEmpty').hidden = $('folders').children.length > 0; return; }
+  $('homeEmpty').hidden = true;
+  const [fs, vs] = await Promise.all([allFolders(), tx('videos', 'readonly', t => req(t.objectStore('videos').getAll()))]);
+  if (seq !== searchSeq) return; // a newer keystroke already started its own search
+  const color = new Map(fs.map(f => [f.id, f])), hits = vs.filter(v => norm(v.name).includes(q)).sort(byName);
+  clearUrls();
+  $('results').replaceChildren(...hits.map(v => { const f = color.get(v.folderId) || {};
+    return bookButton(v.name, f.color, v.thumb ? `<img alt="" src="${keep(v.thumb)}">` : icon(f.sym || 'star'), () => play(v)); }));
+  $('noResult').hidden = hits.length > 0; fillRows($('results'));
+}
+$('q').addEventListener('input', search);
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') $('q').blur(); }); // close the keyboard so results are visible
 
 // Pad the last row with plank-only slots so every shelf runs the full width.
 function fillRows(grid) {
@@ -284,7 +318,7 @@ function fillRows(grid) {
   const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length, extra = (cols - n % cols) % cols;
   for (let i = 0; i < extra; i++) { const f = bookButton('', 'sky', '', () => {}); f.className = 'book filler'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); grid.append(f); }
 }
-addEventListener('resize', () => { fillRows($('folders')); fillRows($('videos')); });
+addEventListener('resize', () => { fillRows($('folders')); fillRows($('videos')); fillRows($('results')); });
 
 async function openFolder(f, push) {
   current = f; clearUrls();
