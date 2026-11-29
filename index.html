@@ -332,11 +332,18 @@ async function openFolder(f, push) {
 
 function play(v) {
   history.pushState({ v: 'player' }, '');
-  const pv = $('pv'); pv.src = keep(v.blob); $('player').hidden = false;
+  const pv = $('pv'); pv.src = keep(v.blob); $('player').hidden = false; wantPlaying = true;
   $('player').requestFullscreen?.().catch(() => {});
   pv.play().catch(() => {});
+  // Title and play/pause in the notification, so sound can be controlled with the screen off.
+  if ('mediaSession' in navigator) {
+    try { navigator.mediaSession.metadata = new MediaMetadata({ title: v.name, artist: '우리 아이 영상함', artwork: v.thumb ? [{ src: keep(v.thumb), sizes: '480x360', type: 'image/jpeg' }] : [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] }); } catch {}
+    navigator.mediaSession.setActionHandler('play', () => { wantPlaying = true; pv.play().catch(() => {}); });
+    navigator.mediaSession.setActionHandler('pause', () => { wantPlaying = false; pv.pause(); });
+  }
 }
 function closePlayer() {
+  wantPlaying = false; if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
   const pv = $('pv'); pv.pause(); pv.removeAttribute('src'); pv.load(); $('player').hidden = true;
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
@@ -348,11 +355,15 @@ let pressAt = 0;
 $('shield').addEventListener('pointerdown', e => { e.preventDefault(); pressAt = Date.now(); });
 $('shield').addEventListener('pointerup', () => {
   if (!pressAt || Date.now() - pressAt > 400) { pressAt = 0; return; } // long press: ignore
-  pressAt = 0; const pv = $('pv'); pv.paused ? pv.play().catch(() => {}) : pv.pause();
+  pressAt = 0; const pv = $('pv'); wantPlaying = pv.paused; wantPlaying ? pv.play().catch(() => {}) : pv.pause();
 });
 $('shield').addEventListener('pointercancel', () => { pressAt = 0; });
 $('pv').onplay = () => { $('playBig').hidden = true; };
-$('pv').onpause = () => { $('playBig').hidden = $('player').hidden || $('pv').ended; };
+// Chrome pauses video when the screen turns off; if nobody asked for the pause, carry on so the sound keeps going.
+let wantPlaying = false;
+const keepGoing = () => { const pv = $('pv'); if (wantPlaying && pv.paused && !pv.ended && !$('player').hidden) pv.play().catch(() => {}); };
+$('pv').onpause = () => { $('playBig').hidden = $('player').hidden || $('pv').ended || wantPlaying; if (document.hidden) setTimeout(keepGoing, 300); };
+document.addEventListener('visibilitychange', () => setTimeout(keepGoing, 300));
 $('toHome').onclick = () => history.back();
 addEventListener('popstate', () => {
   if (!$('player').hidden) return closePlayer();
