@@ -1,5 +1,5 @@
 // Bump the version when index.html changes so tablets pick up the new page.
-const CACHE = 'kids-v1';
+const CACHE = 'kids-v2';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
