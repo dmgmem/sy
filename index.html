@@ -87,9 +87,11 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 .band h1 { margin: 0; font-weight: 400; font-size: 2rem; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
 
 #player { position: fixed; inset: 0; z-index: 20; background: #000; display: flex; align-items: center; justify-content: center; }
-#player video { width: 100%; height: 100%; object-fit: contain; }
-/* No native controls on the child's side: one tap anywhere pauses or resumes. */
-#playBig { position: absolute; inset: 0; margin: auto; width: 140px; height: 140px; border: 0; border-radius: 50%; background: rgba(255,255,255,.92); color: var(--ink); font-size: 72px; display: grid; place-items: center; pointer-events: none; }
+#player video { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+/* The shield takes every touch on the video: a short tap pauses or resumes, a long press does nothing (no download menu). */
+#shield { position: absolute; inset: 0; touch-action: none; -webkit-touch-callout: none; }
+#player .round { z-index: 1; }
+#playBig { position: absolute; inset: 0; margin: auto; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.92); color: var(--ink); font-size: 72px; display: grid; place-items: center; pointer-events: none; }
 #playBig svg.i { fill: currentColor; transform: translateX(6%); }
 #player .round { position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); left: calc(16px + env(safe-area-inset-left, 0px)); }
 
@@ -163,6 +165,7 @@ legend { font-weight: 600; margin-bottom: 8px; }
 
 <div id="player" hidden>
   <video id="pv" playsinline disablepictureinpicture></video>
+  <div id="shield" aria-hidden="true"></div>
   <span id="playBig" hidden aria-hidden="true"><svg class="i"><use href="#s-play"/></svg></span>
   <button class="round" id="stop" aria-label="그만 보고 돌아가기"><svg class="i"><use href="#s-back"/></svg></button>
 </div>
@@ -301,7 +304,14 @@ function closePlayer() {
 // Every way back (button, video end, system back) goes through history, so the steps always match.
 $('stop').onclick = () => history.back();
 $('pv').onended = () => history.back();
-$('pv').onclick = () => { const pv = $('pv'); pv.paused ? pv.play().catch(() => {}) : pv.pause(); };
+$('player').addEventListener('contextmenu', e => e.preventDefault());
+let pressAt = 0;
+$('shield').addEventListener('pointerdown', e => { e.preventDefault(); pressAt = Date.now(); });
+$('shield').addEventListener('pointerup', () => {
+  if (!pressAt || Date.now() - pressAt > 400) { pressAt = 0; return; } // long press: ignore
+  pressAt = 0; const pv = $('pv'); pv.paused ? pv.play().catch(() => {}) : pv.pause();
+});
+$('shield').addEventListener('pointercancel', () => { pressAt = 0; });
 $('pv').onplay = () => { $('playBig').hidden = true; };
 $('pv').onpause = () => { $('playBig').hidden = $('player').hidden || $('pv').ended; };
 $('toHome').onclick = () => history.back();
