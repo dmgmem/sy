@@ -121,7 +121,8 @@ legend { font-weight: 600; margin-bottom: 8px; }
 .swatch input:focus-visible + span, .symbol input:focus-visible + span { outline: 3px solid var(--shelf); outline-offset: 2px; }
 .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
 .fhead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.fhead .chip { width: 44px; height: 44px; flex: none; border-radius: 8px; background: var(--cloth); color: var(--cloth-fg); display: grid; place-items: center; font-size: 26px; }
+.fhead .chip { width: 44px; height: 44px; flex: none; border: 0; border-radius: 8px; background: var(--cloth); color: var(--cloth-fg); display: grid; place-items: center; font-size: 26px; }
+.btn.toggle { font-weight: 600; }
 .fhead input { flex: 1 1 160px; }
 .vrow { display: flex; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .vrow img, .vrow .noimg { width: 80px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; flex: none; background: var(--line); }
@@ -230,7 +231,9 @@ function tx(stores, mode, fn) {
 }
 const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 const allFolders = () => tx('folders', 'readonly', t => req(t.objectStore('folders').getAll())).then(fs => fs.sort((a, b) => a.at - b.at));
-const videosIn = fid => tx('videos', 'readonly', t => req(t.objectStore('videos').index('folder').getAll(fid))).then(vs => vs.sort((a, b) => a.at - b.at));
+// 가나다 order; numeric so 영상 2 comes before 영상 10.
+const byName = (a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true });
+const videosIn = fid => tx('videos', 'readonly', t => req(t.objectStore('videos').index('folder').getAll(fid))).then(vs => vs.sort(byName));
 
 // Grab one frame as the cover picture, so the shelf shows images instead of live video elements.
 function makeThumb(file) {
@@ -365,7 +368,8 @@ async function renderAdmin() {
   if (!fs.length) box.innerHTML = '<p class="muted">아직 폴더가 없어요. 위에서 첫 폴더를 만들어 주세요.</p>';
   for (const f of fs) {
     const card = document.createElement('section'); card.className = 'card';
-    card.innerHTML = `<div class="fhead"><span class="chip">${icon(f.sym)}</span><input type="text" maxlength="20" aria-label="폴더 이름"><label class="btn primary">갤러리에서 추가<input type="file" accept="video/*" multiple hidden></label><label class="btn">내 파일에서 추가 (원래 이름)<input type="file" multiple hidden data-any></label><button class="btn danger">폴더 삭제</button></div>`;
+    const vs = await videosIn(f.id);
+    card.innerHTML = `<div class="fhead"><button class="chip" aria-label="영상 목록 열고 닫기">${icon(f.sym)}</button><input type="text" maxlength="20" aria-label="폴더 이름"><button class="btn toggle"></button><label class="btn primary">갤러리에서 추가<input type="file" accept="video/*" multiple hidden></label><label class="btn">내 파일에서 추가 (원래 이름)<input type="file" multiple hidden data-any></label><button class="btn danger">폴더 삭제</button></div>`;
     paint(card.querySelector('.chip'), f.color);
     const nameIn = card.querySelector('input[type=text]'); nameIn.value = f.name;
     nameIn.onchange = async () => { const n = nameIn.value.trim(); if (!n) { nameIn.value = f.name; return; }
@@ -383,7 +387,21 @@ async function renderAdmin() {
       if (current && current.id === f.id) current = null;
       status(`"${f.name}" 폴더와 그 안의 영상을 지웠어요.`); renderAdmin();
     });
-    for (const v of await videosIn(f.id)) {
+    // Video rows are built only while the folder is open, so a long list (and its thumbnails) costs nothing when closed.
+    const list = document.createElement('div'), toggle = card.querySelector('.toggle');
+    const show = open => {
+      open ? openFolders.add(f.id) : openFolders.delete(f.id);
+      toggle.textContent = `${open ? '▾ 닫기' : '▸ 영상 ' + vs.length + '개 보기'}`; toggle.setAttribute('aria-expanded', open);
+      list.replaceChildren(); if (open) vs.sort(byName).forEach(v => list.append(videoRow(v, f, fs))); // re-sort: titles may have been renamed
+    };
+    toggle.onclick = card.querySelector('.chip').onclick = () => show(!openFolders.has(f.id));
+    show(openFolders.has(f.id));
+    card.append(list); box.append(card);
+  }
+}
+
+const openFolders = new Set();
+function videoRow(v, f, fs) {
       const row = document.createElement('div'); row.className = 'vrow';
       row.innerHTML = (v.thumb ? `<img alt="" src="${keep(v.thumb)}">` : '<span class="noimg"></span>') + '<input type="text" maxlength="40" aria-label="영상 제목"><button class="btn danger">삭제</button>';
       const vin = row.querySelector('input'); vin.value = v.name;
@@ -395,10 +413,7 @@ async function renderAdmin() {
         await tx('videos', 'readwrite', t => req(t.objectStore('videos').put({ ...v, folderId: to.id }))); status(`"${v.name}"을(를) "${to.name}"(으)로 옮겼어요.`); renderAdmin(); };
       vin.after(move);
       twoStep(row.querySelector('.btn'), '삭제', async () => { await tx('videos', 'readwrite', t => req(t.objectStore('videos').delete(v.id))); status(`"${v.name}"을(를) 지웠어요.`); renderAdmin(); });
-      card.append(row);
-    }
-    box.append(card);
-  }
+      return row;
 }
 
 // Android's photo picker can hand over numeric ids instead of real names; give those a readable title.
@@ -429,7 +444,7 @@ async function addVideos(f, files, input, skipped = 0) {
     ? `"${f.name}"에 ${ok}개를 넣었고, ${failed.length}개는 넣지 못했어요: ${failed.slice(0, 5).join(', ')}${failed.length > 5 ? ` 외 ${failed.length - 5}개` : ''}. 저장 공간이 부족하면 QuotaExceededError로 나와요.`
     : `"${f.name}"에 영상 ${ok}개를 넣었어요. 제목은 아래에서 바꿀 수 있어요.`)
     + (skipped ? ` 영상이 아닌 파일 ${skipped}개는 건너뛰었어요.` : ''));
-  renderAdmin();
+  openFolders.add(f.id); renderAdmin(); // show what just went in
 }
 
 // ---------- start ----------
