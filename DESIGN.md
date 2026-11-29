@@ -69,7 +69,7 @@ components:
     rounded: "{rounded.book}"
   ledge:
     backgroundColor: "{colors.plank}"
-    height: "16px"
+    height: "37px"
   folder-band:
     backgroundColor: "{colors.cloth-sky}"
     textColor: "{colors.ink}"
@@ -203,7 +203,7 @@ Six folder colours, chosen by the parent per folder, each with a fixed foregroun
 
 ## Layout
 
-Each screen is one padded view (16px top, 20px sides, 32px bottom) that respects every safe-area inset. The shelf is an auto-fill grid with zero column gap so each slot's plank segment joins into one continuous plank; empty filler slots complete the last row so every plank runs the full width. Columns are at least 160px below 600px and at least 260px from 600px up, which gives two-by-two in tablet portrait and four across in landscape. Each book has a 14px inset inside its slot; its plank bleeds back out by 14px. Rows are 40px apart.
+Each screen is one padded view (16px top, 20px sides, 32px bottom) that respects every safe-area inset. The shelf is an auto-fill grid with zero column gap so each slot's plank segment joins into one continuous plank; empty filler slots complete the last row so every plank runs the full width. Columns are at least 160px below 600px and at least 260px from 600px up, which gives two-by-two in tablet portrait and four across in landscape. Each book has a 14px inset inside its slot; its plank bleeds back out by 14px on both sides and takes 14px back from below, so the plank's painted shadow sits in the row gap. Rows are 40px apart.
 
 Folder covers are portrait (3:4) and video covers landscape (4:3), so a folder reads as a book and a video as its picture. Inside a folder, a full-bleed band in the folder's cloth runs to the screen edges, holding the 76px back button, the 52px pictogram and the folder name, 18px apart.
 
@@ -216,7 +216,7 @@ Depth is physical and soft: books rest on planks, planks cast a shadow onto the 
 ### Shadow Vocabulary
 - **Book at rest** (`box-shadow: 0 4px 6px rgba(0,0,0,.35)`): every cover.
 - **Book pulled** (`box-shadow: 0 22px 30px rgba(0,0,0,.55)`): the cover lifted on press.
-- **Plank cast** (`box-shadow: 0 12px 16px -4px rgba(0,0,0,.5)`): under every plank.
+- **Plank cast** (`linear-gradient(rgba(0,0,0,.45), transparent)`, a 14px band painted inside the plank's own box just below its 7px edge, not a box-shadow): under every plank. Because each segment paints its own shadow with no overflow, neighbouring segments butt with no overlap and the plank reads as one board.
 - **Float** (`box-shadow: 0 6px 12px rgba(0,0,0,.3)` to `.35`): the folder band and the round back button.
 
 ### Named Rules
@@ -229,7 +229,7 @@ Covers are bound books: nearly square corners on the spine side, slightly rounde
 ## Components
 
 ### Book (cover, plank, label)
-The signature component. A button with no chrome of its own: a cover in the folder cloth (spine plus face holding a pictogram or the video's cover picture, cropped to fill), a 16px plank with a 7px ochre edge, and the title in white beneath. Pressing pulls the book off the shelf (see Elevation).
+The signature component. A button with no chrome of its own: a cover in the folder cloth (spine plus face holding a pictogram or the video's cover picture, cropped to fill), a plank (one 37px box painting a 16px face, a 7px ochre edge and a 14px fading shadow), and the title in white beneath. Pressing pulls the book off the shelf (see Elevation).
 
 ### Folder Band
 The full-bleed strip at the top of a folder, filled with that folder's cloth and foreground, holding the round back button, the pictogram and the folder name in Display.
