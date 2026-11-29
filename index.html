@@ -1,0 +1,144 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우리 아이 영상함</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#fff6df">
+<style>
+/* Layout: big tap-tile grid for a child; parent controls hidden behind a long-press. Single bright look by choice. */
+:root {
+  --bg: #fff6df; --ink: #2d2a4a; --tile: #ffffff; --accent: #c8441e; --sky: #5ec2e8; --soft: #f2e4bd;
+  --display: "Samsung One Korean", "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; /* device fonts only, so offline looks the same */
+  color-scheme: light;
+}
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--display); font-size: 18px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+h1 { font-size: 2rem; margin: 0; font-weight: 400; }
+#gear { width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--soft); color: var(--ink); font-size: 1.4rem; }
+#grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; margin-top: 20px; }
+.tile { background: var(--tile); border: 0; border-radius: 24px; padding: 0; overflow: hidden; box-shadow: 0 6px 0 var(--soft);
+  font: inherit; color: var(--ink); text-align: left; cursor: pointer; display: flex; flex-direction: column; min-width: 0; }
+.tile:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--soft); }
+.tile video { width: 100%; aspect-ratio: 16/9; object-fit: cover; background: var(--sky); pointer-events: none; display: block; }
+.tile span { padding: 12px 16px; font-size: 1.25rem; overflow-wrap: anywhere; }
+.empty { margin-top: 15vh; text-align: center; font-size: 1.4rem; line-height: 1.6; }
+#player { position: fixed; inset: 0; background: #000; z-index: 20; display: flex; align-items: center; justify-content: center; }
+#player video { width: 100%; height: 100%; object-fit: contain; }
+#back { position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); left: calc(16px + env(safe-area-inset-left, 0px));
+  font: inherit; font-size: 1.4rem; padding: 12px 24px; border-radius: 999px; border: 0; background: var(--accent); color: #fff; }
+#admin { position: fixed; inset: 0; background: var(--bg); z-index: 30; overflow-y: auto;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); }
+#admin h2 { font-weight: 400; margin: 0 0 12px; }
+.row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 2px solid var(--soft); }
+.row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.btn { font: inherit; padding: 10px 18px; border-radius: 14px; border: 0; background: var(--sky); color: var(--ink); cursor: pointer; }
+.btn.warn { background: var(--accent); color: #fff; }
+.btn:focus-visible, .tile:focus-visible, #gear:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; }
+</style>
+
+<header>
+  <h1>🎬 영상 보기</h1>
+  <button id="gear" aria-label="부모 설정 (2초 길게 누르기)">⚙</button>
+</header>
+<main id="grid"></main>
+<p id="empty" class="empty" hidden>아직 영상이 없어요.<br>부모님: 오른쪽 위 ⚙ 버튼을 <b>2초 동안</b> 누르고 있으면 영상을 넣을 수 있어요.</p>
+
+<div id="player" hidden>
+  <video id="pv" controls playsinline controlslist="nodownload noremoteplayback" disablepictureinpicture></video>
+  <button id="back">◀ 돌아가기</button>
+</div>
+
+<section id="admin" hidden>
+  <h2>부모 설정</h2>
+  <p>여기서 넣은 영상만 아이 화면에 보여요. 영상은 이 기기의 브라우저 안에 저장됩니다.</p>
+  <div style="display:flex;gap:12px;flex-wrap:wrap">
+    <label class="btn" for="pick">＋ 영상 추가</label>
+    <input id="pick" type="file" accept="video/*" multiple hidden>
+    <button class="btn" id="close">완료</button>
+  </div>
+  <p id="status" aria-live="polite"></p>
+  <div id="list"></div>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+let db;
+const open = () => new Promise((ok, no) => {
+  const r = indexedDB.open('kids-videos', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('v', { keyPath: 'id', autoIncrement: true });
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+});
+const tx = (mode, fn) => new Promise((ok, no) => {
+  const t = db.transaction('v', mode), req = fn(t.objectStore('v'));
+  t.oncomplete = () => ok(req && req.result); t.onerror = () => no(t.error); t.onabort = () => no(t.error);
+});
+let urls = [];
+
+async function render() {
+  urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
+  const items = await tx('readonly', s => s.getAll());
+  $('grid').replaceChildren(); $('list').replaceChildren();
+  $('empty').hidden = items.length > 0;
+  for (const it of items) {
+    const url = URL.createObjectURL(it.blob); urls.push(url);
+    const b = document.createElement('button'); b.className = 'tile';
+    const v = document.createElement('video'); v.muted = true; v.preload = 'metadata'; v.src = url + '#t=1';
+    const s = document.createElement('span'); s.textContent = it.name;
+    b.append(v, s); b.onclick = () => play(url); $('grid').append(b);
+
+    const row = document.createElement('div'); row.className = 'row';
+    const n = document.createElement('span'); n.textContent = it.name;
+    const del = document.createElement('button'); del.className = 'btn warn'; del.textContent = '삭제';
+    del.onclick = async () => {
+      if (del.dataset.sure) { await tx('readwrite', st => st.delete(it.id)); render(); }
+      else { del.dataset.sure = 1; del.textContent = '한 번 더 누르면 삭제'; }
+    };
+    row.append(n, del); $('list').append(row);
+  }
+}
+
+function play(url) {
+  const v = $('pv'); v.src = url; $('player').hidden = false;
+  $('player').requestFullscreen?.().catch(() => {});
+  v.play().catch(() => {});
+}
+function stop() {
+  const v = $('pv'); v.pause(); v.removeAttribute('src'); v.load(); $('player').hidden = true;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+$('back').onclick = stop;
+$('pv').onended = stop;
+
+// Long-press 2s on the gear opens parent settings; a quick tap does nothing.
+let hold;
+$('gear').addEventListener('pointerdown', () => { hold = setTimeout(() => { $('admin').hidden = false; }, 2000); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(e => $('gear').addEventListener(e, () => clearTimeout(hold)));
+$('gear').addEventListener('contextmenu', e => e.preventDefault());
+$('close').onclick = () => { $('admin').hidden = true; $('status').textContent = ''; };
+
+$('pick').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = '';
+  for (const [i, f] of files.entries()) {
+    $('status').textContent = `저장 중… ${i + 1}/${files.length} (${f.name})`;
+    try { await tx('readwrite', s => s.add({ name: f.name.replace(/\.[^.]+$/, ''), blob: f })); }
+    catch (err) { $('status').textContent = `"${f.name}" 저장 실패: 기기 저장 공간이 부족할 수 있어요. (${err && err.name})`; render(); return; }
+  }
+  $('status').textContent = `${files.length}개 추가했어요.`;
+  render();
+};
+
+navigator.serviceWorker?.register('sw.js').catch(() => {}); // fails inside the claude.ai preview; fine there
+
+(async () => {
+  try {
+    navigator.storage?.persist?.().catch(() => {}); // ask Chrome not to evict stored videos
+    db = await open(); await render();
+  } catch (err) {
+    $('empty').hidden = false;
+    $('empty').textContent = '이 브라우저에서는 영상을 저장할 수 없어요. 시크릿 모드가 아닌 일반 Chrome에서 열어주세요.';
+  }
+})();
+</script>
