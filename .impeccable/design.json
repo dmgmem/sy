@@ -1,0 +1,419 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T02:56:19.344977+00:00",
+  "title": "Design System: 우리 아이 영상함",
+  "extensions": {
+    "colorMeta": {
+      "shelf": {
+        "role": "primary",
+        "displayName": "Painted Cobalt",
+        "canonical": "#1d3a8a",
+        "tonalRamp": [
+          "#010232",
+          "#091d5c",
+          "#1d3a8a",
+          "#415ea3",
+          "#6781bb",
+          "#8fa5d3",
+          "#bac9eb",
+          "#e3efff"
+        ]
+      },
+      "plank": {
+        "role": "secondary",
+        "displayName": "Plank Yellow",
+        "canonical": "#f4c24b",
+        "tonalRamp": [
+          "#120a00",
+          "#2d240f",
+          "#4e4020",
+          "#745e2b",
+          "#9d7e36",
+          "#c79f40",
+          "#f3c14b",
+          "#ffe98b"
+        ]
+      },
+      "plank-edge": {
+        "role": "secondary",
+        "displayName": "Plank Shadow Ochre",
+        "canonical": "#c98d1f",
+        "tonalRamp": [
+          "#130900",
+          "#342100",
+          "#593b04",
+          "#81580c",
+          "#ab7717",
+          "#d2993a",
+          "#f1c077",
+          "#ffe8ae"
+        ]
+      },
+      "on-shelf": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "#1c2340",
+        "tonalRamp": [
+          "#06091e",
+          "#1c2340",
+          "#39415b",
+          "#596077",
+          "#7c8294",
+          "#a0a5b2",
+          "#c6c9d2",
+          "#ebeef8"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Slate Ink",
+        "canonical": "#4a5272",
+        "tonalRamp": [
+          "#070a18",
+          "#1f2439",
+          "#39405c",
+          "#58607e",
+          "#7a819c",
+          "#9ea4ba",
+          "#c4c8da",
+          "#ebeef9"
+        ]
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Cool Sheet",
+        "canonical": "#f3f5fb",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#252526",
+          "#414243",
+          "#606163",
+          "#818285",
+          "#a4a5a8",
+          "#c7c9ce",
+          "#eceef4"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Mist Line",
+        "canonical": "#d5dbec",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#242528",
+          "#404246",
+          "#5f6167",
+          "#7f828b",
+          "#a0a5b1",
+          "#c3c9d8",
+          "#e9eefe"
+        ]
+      },
+      "danger": {
+        "role": "error",
+        "displayName": "Brick Red",
+        "canonical": "#b3261e",
+        "tonalRamp": [
+          "#260000",
+          "#500000",
+          "#7e0a08",
+          "#af241d",
+          "#cd584b",
+          "#e88678",
+          "#ffb2a6",
+          "#ffdfd5"
+        ]
+      },
+      "cloth-tomato": {
+        "role": "tertiary",
+        "displayName": "Tomato Bookcloth",
+        "canonical": "#d9482b",
+        "tonalRamp": [
+          "#210000",
+          "#4a0800",
+          "#771c0a",
+          "#a8321b",
+          "#da4b2e",
+          "#f67c62",
+          "#ffaa94",
+          "#ffd8c5"
+        ]
+      },
+      "cloth-sunflower": {
+        "role": "tertiary",
+        "displayName": "Sunflower Bookcloth",
+        "canonical": "#f5b82e",
+        "tonalRamp": [
+          "#130900",
+          "#2e230d",
+          "#523f18",
+          "#795c20",
+          "#a37b26",
+          "#cf9c2b",
+          "#fabe3e",
+          "#ffe686"
+        ]
+      },
+      "cloth-leaf": {
+        "role": "tertiary",
+        "displayName": "Leaf Bookcloth",
+        "canonical": "#3a8f4c",
+        "tonalRamp": [
+          "#001001",
+          "#032e0f",
+          "#154f23",
+          "#2a723a",
+          "#469656",
+          "#76b780",
+          "#a4d9ab",
+          "#d3fbd7"
+        ]
+      },
+      "cloth-sky": {
+        "role": "tertiary",
+        "displayName": "Sky Bookcloth",
+        "canonical": "#6cc0ec",
+        "tonalRamp": [
+          "#020d14",
+          "#162831",
+          "#274657",
+          "#3a677f",
+          "#4e8baa",
+          "#63afd8",
+          "#89d4fd",
+          "#bbf8ff"
+        ]
+      },
+      "cloth-plum": {
+        "role": "tertiary",
+        "displayName": "Plum Bookcloth",
+        "canonical": "#8a4fb3",
+        "tonalRamp": [
+          "#140121",
+          "#331248",
+          "#552a72",
+          "#7a449f",
+          "#9c67c3",
+          "#bb90dd",
+          "#dbb9f7",
+          "#fce3ff"
+        ]
+      },
+      "cloth-coral": {
+        "role": "tertiary",
+        "displayName": "Coral Bookcloth",
+        "canonical": "#ff9a8f",
+        "tonalRamp": [
+          "#160605",
+          "#331f1c",
+          "#5b3733",
+          "#86514b",
+          "#b36c64",
+          "#e2897f",
+          "#ffaca1",
+          "#ffd7cc"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Folder name in the folder band."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Parent sheet title."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Folder names on the plank."
+      },
+      "title-small": {
+        "displayName": "Title small",
+        "purpose": "Video titles on the plank."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Parent sheet text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Legends and status on the parent sheet."
+      }
+    },
+    "shadows": [
+      {
+        "name": "book-rest",
+        "value": "0 4px 6px rgba(0,0,0,.35)",
+        "purpose": "Every cover at rest."
+      },
+      {
+        "name": "book-pulled",
+        "value": "0 22px 30px rgba(0,0,0,.55)",
+        "purpose": "Cover lifted on press."
+      },
+      {
+        "name": "plank-cast",
+        "value": "0 12px 16px -4px rgba(0,0,0,.5)",
+        "purpose": "Under every plank."
+      },
+      {
+        "name": "float",
+        "value": "0 6px 12px rgba(0,0,0,.35)",
+        "purpose": "Round back button; the folder band uses .3."
+      }
+    ],
+    "motion": [
+      {
+        "name": "pull",
+        "value": "cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "Book pull-off on press, .35s on transform and shadow; next screen after 220ms."
+      },
+      {
+        "name": "gear-hold",
+        "value": "2s linear",
+        "purpose": "Plank fill of the gear during the parent long press."
+      },
+      {
+        "name": "press",
+        "value": "scale(.94)",
+        "purpose": "Round button active state."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "tablet",
+        "value": "600px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Book on Shelf",
+      "kind": "custom",
+      "refersTo": "book-cover",
+      "description": "A folder or video as a face-out bound book on a plank, title beneath; lifts off the shelf on press.",
+      "html": "<div class=\"ds-shelf\"><button class=\"ds-book\" style=\"--cloth:#3a8f4c;--cloth-fg:#fff\"><span class=\"ds-cover\"><span class=\"ds-spine\"></span><span class=\"ds-face\"><svg viewBox=\"0 0 24 24\"><path d=\"M5 20c0-9 6-15 15-15 0 9-6 15-15 15z\"/><path d=\"M5 20 14 11\"/></svg></span></span><span class=\"ds-ledge\"></span><span class=\"ds-label\">자연</span></button></div>",
+      "css": ".ds-shelf{background:#1d3a8a;padding:24px 20px 32px;width:220px}.ds-book{border:0;background:none;padding:0 14px;display:flex;flex-direction:column;text-align:center;width:100%;cursor:pointer;font-family:Jua,\"Noto Sans KR\",sans-serif}.ds-cover{display:flex;aspect-ratio:3/4;border-radius:3px 6px 6px 3px;overflow:hidden;background:var(--cloth);color:var(--cloth-fg);box-shadow:0 4px 6px rgba(0,0,0,.35);transform-origin:50% 100%;transition:transform .35s cubic-bezier(.16, 1, .3, 1),box-shadow .35s cubic-bezier(.16, 1, .3, 1)}.ds-spine{flex:0 0 13%;max-width:30px;background:linear-gradient(to right,color-mix(in srgb,var(--cloth) 70%,#000) 0 78%,color-mix(in srgb,var(--cloth) 85%,#fff) 78% 86%,color-mix(in srgb,var(--cloth) 80%,#000) 86%)}.ds-face{flex:1;display:grid;place-items:center;margin:7px 7px 7px 4px;border:2px solid color-mix(in srgb,var(--cloth-fg) 28%,transparent);border-radius:3px}.ds-face svg{width:50%;height:50%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.ds-ledge{height:16px;margin:0 -14px;background:#f4c24b;border-bottom:7px solid #c98d1f;box-shadow:0 12px 16px -4px rgba(0,0,0,.5)}.ds-label{margin-top:12px;font-size:1.25rem;line-height:1.3;color:#fff}.ds-book:active .ds-cover{transform:translateY(-14px) scale(1.06) rotate(-2deg);box-shadow:0 22px 30px rgba(0,0,0,.55)}.ds-book:focus-visible{outline:4px solid #f4c24b;outline-offset:3px}"
+    },
+    {
+      "name": "Folder Band",
+      "kind": "nav",
+      "refersTo": "folder-band",
+      "description": "Full-bleed strip in the open folder's cloth with the round back button, pictogram and folder name.",
+      "html": "<div class=\"ds-band\" style=\"--cloth:#f5b82e;--cloth-fg:#1c2340\"><button class=\"ds-round\" aria-label=\"back\"><svg viewBox=\"0 0 24 24\"><path d=\"M15 5 8 12l7 7\"/></svg></button><span class=\"ds-sym\"><svg viewBox=\"0 0 24 24\"><path d=\"M9 18V5l11-2v13\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><circle cx=\"17\" cy=\"16\" r=\"3\"/></svg></span><h1 class=\"ds-band-name\">동요·율동</h1></div>",
+      "css": ".ds-band{display:flex;align-items:center;gap:18px;padding:14px 20px;background:var(--cloth);color:var(--cloth-fg);box-shadow:0 6px 12px rgba(0,0,0,.3);font-family:Jua,\"Noto Sans KR\",sans-serif}.ds-band svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.ds-round{width:76px;height:76px;flex:none;border:0;border-radius:50%;background:#fff;color:#1c2340;font-size:40px;display:grid;place-items:center;box-shadow:0 6px 12px rgba(0,0,0,.35);cursor:pointer}.ds-round:active{transform:scale(.94)}.ds-round:focus-visible{outline:4px solid #f4c24b;outline-offset:3px}.ds-sym{font-size:52px;display:grid}.ds-band-name{margin:0;font-weight:400;font-size:2rem}"
+    },
+    {
+      "name": "Parent Gear",
+      "kind": "button",
+      "refersTo": "button-gear",
+      "description": "Hidden parent entry; plank yellow fills it during a 2-second hold.",
+      "html": "<div style=\"background:#1d3a8a;padding:16px;display:inline-block\"><button class=\"ds-gear\" aria-label=\"parent settings\"><svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1\"/></svg></button></div>",
+      "css": ".ds-gear{width:52px;height:52px;border:0;border-radius:50%;font-size:26px;color:#fff;background:linear-gradient(#f4c24b,#f4c24b) bottom/100% 0% no-repeat,rgba(255,255,255,.12);display:grid;place-items:center;cursor:pointer}.ds-gear svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.ds-gear:active{background-size:100% 100%,auto;color:#1c2340;transition:background-size 2s linear,color .3s 1.7s}.ds-gear:focus-visible{outline:4px solid #f4c24b;outline-offset:3px}"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Cobalt action on the parent sheet.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">폴더 만들기</button>",
+      "css": ".ds-btn{font-family:\"Samsung One Korean\",\"Noto Sans KR\",system-ui,sans-serif;border:1px solid #d5dbec;background:#fff;color:#1c2340;border-radius:10px;padding:10px 16px;font-size:1rem;display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}.ds-btn-primary{background:#1d3a8a;border-color:#1d3a8a;color:#fff}.ds-btn:focus-visible{outline:4px solid #f4c24b;outline-offset:3px}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Two-press delete: first press arms it red for 4s, second press acts.",
+      "html": "<button class=\"ds-btn ds-btn-danger\">삭제</button> <button class=\"ds-btn ds-btn-danger ds-sure\">한 번 더 누르면 삭제</button>",
+      "css": ".ds-btn{font-family:\"Samsung One Korean\",\"Noto Sans KR\",system-ui,sans-serif;background:#fff;border-radius:10px;padding:10px 16px;font-size:1rem;display:inline-flex;align-items:center;min-height:44px;cursor:pointer}.ds-btn-danger{color:#b3261e;border:1px solid #efc3bf}.ds-sure{background:#b3261e;color:#fff;border-color:#b3261e}.ds-btn:focus-visible{outline:4px solid #f4c24b;outline-offset:3px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Name and title fields on the parent sheet.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"폴더 이름 (예: 동요·율동)\">",
+      "css": ".ds-input{font:16px \"Samsung One Korean\",\"Noto Sans KR\",system-ui,sans-serif;color:#1c2340;background:#fff;border:1px solid #d5dbec;border-radius:10px;padding:10px 12px;min-height:44px;width:280px}.ds-input::placeholder{color:#5d6585}.ds-input:focus{border-color:#1d3a8a;outline:2px solid #1d3a8a;outline-offset:0}"
+    },
+    {
+      "name": "Folder Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "One parent-sheet card per folder: cloth chip, name field, actions.",
+      "html": "<section class=\"ds-card\"><div class=\"ds-fhead\"><span class=\"ds-chip\" style=\"--cloth:#8a4fb3;--cloth-fg:#fff\"><svg viewBox=\"0 0 24 24\"><path d=\"M2 5c3-1.5 6.5-1.5 10 1 3.5-2.5 7-2.5 10-1v14c-3-1.5-6.5-1.5-10 1-3.5-2.5-7-2.5-10-1z\"/><path d=\"M12 6v14\"/></svg></span><strong>동화·이야기</strong></div></section>",
+      "css": ".ds-card{font-family:\"Samsung One Korean\",\"Noto Sans KR\",system-ui,sans-serif;color:#1c2340;background:#fff;border:1px solid #d5dbec;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px;width:320px}.ds-fhead{display:flex;align-items:center;gap:12px}.ds-chip{width:44px;height:44px;border-radius:8px;background:var(--cloth);color:var(--cloth-fg);display:grid;place-items:center;font-size:26px}.ds-chip svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}"
+    },
+    {
+      "name": "Cloth and Symbol Pickers",
+      "kind": "chip",
+      "refersTo": "swatch",
+      "description": "Radio pickers for a new folder's bookcloth and pictogram.",
+      "html": "<div class=\"ds-pick\"><label><input type=\"radio\" name=\"c\" checked><span class=\"ds-sw\" style=\"--cloth:#d9482b\"></span></label><label><input type=\"radio\" name=\"c\"><span class=\"ds-sw\" style=\"--cloth:#6cc0ec\"></span></label><label><input type=\"radio\" name=\"s\" checked><span class=\"ds-sym\"><svg viewBox=\"0 0 24 24\"><path d=\"m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z\"/></svg></span></label></div>",
+      "css": ".ds-pick{display:flex;gap:10px;background:#f3f5fb;padding:12px}.ds-pick label{position:relative;cursor:pointer}.ds-pick input{position:absolute;opacity:0}.ds-sw{display:block;width:44px;height:44px;border-radius:50%;background:var(--cloth);border:3px solid #fff;box-shadow:0 0 0 1px #d5dbec}.ds-pick input:checked+.ds-sw{box-shadow:0 0 0 3px #1c2340}.ds-sym{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font-size:30px;background:#fff;border:1px solid #d5dbec;color:#1c2340}.ds-sym svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}.ds-pick input:checked+.ds-sym{border:2px solid #1c2340;background:#f4c24b}.ds-pick input:focus-visible+span{outline:3px solid #1d3a8a;outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Child's Own Bookshelf",
+    "overview": "**Creative North Star: \"The Child's Own Bookshelf\"**\n\nThe child's side is a painted bookshelf. Every folder and every video is a picture book standing face-out on a thick yellow plank against a deep cobalt wall. A folder is known by its bookcloth colour and one large drawn pictogram, never by its name. Picking a book lifts it off the shelf toward the child before the next screen opens. The density is low: two covers across a portrait phone, two-by-two on a portrait tablet, four across in landscape, with 40px between shelves.\n\nThe parent's side is a different material on purpose: a plain, cool, light operating sheet with standard rounded controls, the house font only on its title. It sits over the shelf and never borrows the shelf's colours except the cobalt for its primary action.\n\nThe world rejects the category default of a white feed of rounded thumbnail cards. There is no chrome on the child's side beyond one gear (top right) and, inside a folder, one big round back button.",
+    "keyCharacteristics": [
+      "Cobalt wall, yellow planks, books standing face-out.",
+      "Six bookcloth colours carry folder identity; the folder band repeats the cloth so the child knows where she is.",
+      "Drawn SVG pictograms, one stroke family, rounded caps and joins.",
+      "One rounded Korean display face (Jua, self-hosted) for everything the child sees.",
+      "Soft, downward shadows only; depth comes from books resting on planks."
+    ],
+    "rules": [
+      {
+        "name": "The Cloth Is the Name Rule",
+        "body": "A folder's identity is its cloth plus its pictogram. Wherever the folder appears (cover, band, parent chip) it carries the same cloth and foreground pair; never restyle a folder with any other colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Materials Rule",
+        "body": "Cobalt, plank and cloth belong to the child's shelf. The parent sheet stays cool and neutral, using cobalt only for its primary action.",
+        "section": "colors"
+      },
+      {
+        "name": "The Helper Text Rule",
+        "body": "Text on the child's side is a helper, not the way in: it sits small beneath the cover, Korean words never break mid-word (keep-all), and lines are balanced.",
+        "section": "typography"
+      },
+      {
+        "name": "The Pull-Off Rule",
+        "body": "The one motion of the child's side: on press, the book rises 14px, scales to 1.06 and tilts -2deg over .35s on the pull easing, and the next screen opens after 220ms. With reduced motion, the book stays put and the screen opens at once.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do stand every child-facing choice on a plank as a face-out book, folders 3:4 and videos 4:3.",
+      "Do carry a folder's cloth and foreground pair everywhere that folder appears, from the six cloths only.",
+      "Do draw pictograms as 24-unit SVG strokes with round caps and joins, white or ink by cloth.",
+      "Do make every way back a 76px white round button, and keep child targets at least that generous.",
+      "Do use Jua at weight 400 for everything the child sees, and keep child text small beneath its picture.",
+      "Do keep shadows soft and falling straight down; respect reduced motion by dropping the pull-off.",
+      "Do keep the parent sheet cool and neutral, with 44px minimum controls and a two-press delete."
+    ],
+    "donts": [
+      "Don't put white rounded thumbnail cards in a feed on the child's side.",
+      "Don't add text-only controls, small controls or native video controls on the child's side.",
+      "Don't add any child-side chrome beyond the gear and the round back button.",
+      "Don't use plank, cloth or Jua body text on the parent sheet; its only Jua is the title."
+    ]
+  }
+}
