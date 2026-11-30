@@ -97,6 +97,10 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 #player video { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 /* The shield takes every touch on the video: a short tap pauses or resumes, a long press does nothing (no download menu). */
 #shield { position: absolute; inset: 0; touch-action: none; -webkit-touch-callout: none; }
+/* Music has no picture: show the folder's cloth with a big note instead of a black screen. */
+#audioArt { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 24px; background: var(--cloth); color: var(--cloth-fg); text-align: center; padding: 24px; }
+#audioArt svg.i { font-size: min(40vw, 40vh); stroke-width: 1.8; }
+#audioArt p { margin: 0; font-size: 1.8rem; word-break: keep-all; overflow-wrap: anywhere; }
 #player .round { z-index: 1; }
 #playBig { position: absolute; inset: 0; margin: auto; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.92); color: var(--ink); font-size: 72px; display: grid; place-items: center; pointer-events: none; }
 #playBig svg.i { fill: currentColor; transform: translateX(6%); }
@@ -181,6 +185,7 @@ legend { font-weight: 600; margin-bottom: 8px; }
 
 <div id="player" hidden>
   <video id="pv" playsinline disablepictureinpicture></video>
+  <div id="audioArt" hidden aria-hidden="true"><svg class="i"><use href="#s-note"/></svg><p id="audioTitle"></p></div>
   <div id="shield" aria-hidden="true"></div>
   <span id="playBig" hidden aria-hidden="true"><svg class="i"><use href="#s-play"/></svg></span>
   <button class="round" id="stop" aria-label="그만 보고 돌아가기"><svg class="i"><use href="#s-back"/></svg></button>
@@ -249,6 +254,8 @@ const byName = (a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true });
 const videosIn = fid => tx('videos', 'readonly', t => req(t.objectStore('videos').index('folder').getAll(fid))).then(vs => vs.sort(byName));
 
 // Grab one frame as the cover picture, so the shelf shows images instead of live video elements.
+const isAudio = (blob, name = '') => (blob.type || '').startsWith('audio/') || /\.(mp3|m4a|aac|wav|ogg|oga|flac|opus|wma)$/i.test(name);
+
 function makeThumb(file) {
   return new Promise(done => {
     const url = URL.createObjectURL(file), v = document.createElement('video');
@@ -305,7 +312,7 @@ async function search() {
   const color = new Map(fs.map(f => [f.id, f])), hits = vs.filter(v => norm(v.name).includes(q)).sort(byName);
   clearUrls();
   $('results').replaceChildren(...hits.map(v => { const f = color.get(v.folderId) || {};
-    return bookButton(v.name, f.color, v.thumb ? `<img alt="" src="${keep(v.thumb)}">` : icon(f.sym || 'star'), () => play(v)); }));
+    return bookButton(v.name, f.color, v.thumb ? `<img alt="" src="${keep(v.thumb)}">` : icon(isAudio(v.blob, v.name) ? 'note' : f.sym || 'star'), () => play(v)); }));
   $('noResult').hidden = hits.length > 0; fillRows($('results'));
 }
 $('q').addEventListener('input', search);
@@ -325,7 +332,7 @@ async function openFolder(f, push) {
   if (push) history.pushState({ v: 'folder' }, '');
   paint($('band'), f.color); $('bandSym').innerHTML = icon(f.sym); $('bandName').textContent = f.name;
   const vs = await videosIn(f.id);
-  $('videos').replaceChildren(...vs.map(v => bookButton(v.name, f.color, v.thumb ? `<img alt="" src="${keep(v.thumb)}">` : icon(f.sym), () => play(v))));
+  $('videos').replaceChildren(...vs.map(v => bookButton(v.name, f.color, v.thumb ? `<img alt="" src="${keep(v.thumb)}">` : icon(isAudio(v.blob, v.name) ? 'note' : f.sym), () => play(v))));
   $('folderEmpty').hidden = vs.length > 0;
   $('home').hidden = true; $('folder').hidden = false; scrollTo(0, 0); fillRows($('videos'));
 }
@@ -333,6 +340,9 @@ async function openFolder(f, push) {
 function play(v) {
   history.pushState({ v: 'player' }, '');
   const pv = $('pv'); pv.src = keep(v.blob); $('player').hidden = false; wantPlaying = true;
+  const music = isAudio(v.blob, v.name); $('audioArt').hidden = !music;
+  if (music) { $('audioTitle').textContent = v.name; paint($('audioArt'), 'sky');
+    tx('folders', 'readonly', t => req(t.objectStore('folders').get(v.folderId))).then(f => f && paint($('audioArt'), f.color)).catch(() => {}); }
   $('player').requestFullscreen?.().catch(() => {});
   pv.play().catch(() => {});
   // Title and play/pause in the notification, so sound can be controlled with the screen off.
@@ -421,7 +431,7 @@ async function renderAdmin() {
       await tx('folders', 'readwrite', t => req(t.objectStore('folders').put({ ...f, name: n }))); f.name = n; status('폴더 이름을 바꿨어요.'); };
     // No accept filter on the second picker: Android then opens the file browser, which keeps real file names; non-videos are skipped here.
     card.querySelectorAll('input[type=file]').forEach(inp => inp.onchange = e => {
-      const all = [...e.target.files], vids = all.filter(x => x.type.startsWith('video/') || /\.(mp4|m4v|mov|webm|mkv|3gp|avi)$/i.test(x.name));
+      const all = [...e.target.files], vids = all.filter(x => x.type.startsWith('video/') || /\.(mp4|m4v|mov|webm|mkv|3gp|avi)$/i.test(x.name) || isAudio(x, x.name));
       addVideos(f, vids, e.target, all.length - vids.length);
     });
     twoStep(card.querySelector('.btn.danger'), '폴더 삭제', async () => {
@@ -476,7 +486,7 @@ async function addVideos(f, files, input, skipped = 0) {
   for (const [i, file] of files.entries()) {
     status(`저장 중… ${i + 1}/${files.length} (고른 영상 ${files.length}개) — 화면을 켜 둔 채로 기다려 주세요.`);
     try {
-      const thumb = await makeThumb(file);
+      const thumb = isAudio(file, file.name) ? null : await makeThumb(file); // music: the cover shows the folder picture
       await tx('videos', 'readwrite', t => req(t.objectStore('videos').add({ folderId: f.id, name: titleFor(file, have + ok + 1), blob: file, thumb, at: Date.now() + i })));
       ok++; log({ folder: f.name, total: files.length, saved: ok });
     } catch (err) {
@@ -487,8 +497,8 @@ async function addVideos(f, files, input, skipped = 0) {
   input.value = '';
   status((failed.length
     ? `"${f.name}"에 ${ok}개를 넣었고, ${failed.length}개는 넣지 못했어요: ${failed.slice(0, 5).join(', ')}${failed.length > 5 ? ` 외 ${failed.length - 5}개` : ''}. 저장 공간이 부족하면 QuotaExceededError로 나와요.`
-    : `"${f.name}"에 영상 ${ok}개를 넣었어요. 제목은 아래에서 바꿀 수 있어요.`)
-    + (skipped ? ` 영상이 아닌 파일 ${skipped}개는 건너뛰었어요.` : ''));
+    : `"${f.name}"에 ${ok}개를 넣었어요. 제목은 아래에서 바꿀 수 있어요.`)
+    + (skipped ? ` 영상·음악이 아닌 파일 ${skipped}개는 건너뛰었어요.` : ''));
   openFolders.add(f.id); renderAdmin(); // show what just went in
 }
 
