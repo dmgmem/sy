@@ -101,6 +101,12 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 #audioArt { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 24px; background: var(--cloth); color: var(--cloth-fg); text-align: center; padding: 24px; }
 #audioArt svg.i { font-size: min(40vw, 40vh); stroke-width: 1.8; }
 #audioArt p { margin: 0; font-size: 1.8rem; word-break: keep-all; overflow-wrap: anywhere; }
+/* Music only: how the next song is chosen. Sits above the shield so it stays tappable. */
+.modes { position: absolute; z-index: 1; left: 0; right: 0; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; gap: 24px; }
+.mode { width: 112px; height: 112px; border: 0; border-radius: 50%; background: rgba(255,255,255,.4); color: var(--ink); display: grid; place-items: center; align-content: center; gap: 4px; font-size: 44px; }
+.mode span { font-family: var(--ui); font-size: .95rem; font-weight: 600; }
+.mode[aria-pressed="true"] { background: #fff; box-shadow: 0 6px 12px rgba(0,0,0,.3); }
+@media (max-height: 520px) { #audioArt svg.i { font-size: 28vh; } }
 #player .round { z-index: 1; }
 #playBig { position: absolute; inset: 0; margin: auto; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.92); color: var(--ink); font-size: 72px; display: grid; place-items: center; pointer-events: none; }
 #playBig svg.i { fill: currentColor; transform: translateX(6%); }
@@ -153,6 +159,8 @@ legend { font-weight: 600; margin-bottom: 8px; }
   <symbol id="s-book" viewBox="0 0 24 24"><path d="M2 5c3-1.5 6.5-1.5 10 1 3.5-2.5 7-2.5 10-1v14c-3-1.5-6.5-1.5-10 1-3.5-2.5-7-2.5-10-1z"/><path d="M12 6v14"/></symbol>
   <symbol id="s-leaf" viewBox="0 0 24 24"><path d="M5 20c0-9 6-15 15-15 0 9-6 15-15 15z"/><path d="M5 20 14 11"/></symbol>
   <symbol id="s-talk" viewBox="0 0 24 24"><rect x="1.5" y="6" width="10" height="11" rx="1.5"/><rect x="12.5" y="6" width="10" height="11" rx="1.5"/><text x="6.5" y="14.6" text-anchor="middle" font-size="7.5" font-family="Jua, sans-serif" fill="currentColor" stroke="none">가</text><text x="17.5" y="14.6" text-anchor="middle" font-size="7.5" font-family="Jua, sans-serif" fill="currentColor" stroke="none">A</text></symbol>
+  <symbol id="s-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+  <symbol id="s-shuffle" viewBox="0 0 24 24"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></symbol>
   <symbol id="s-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
   <symbol id="s-play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></symbol>
   <symbol id="s-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></symbol>
@@ -187,6 +195,10 @@ legend { font-weight: 600; margin-bottom: 8px; }
   <video id="pv" playsinline disablepictureinpicture></video>
   <div id="audioArt" hidden aria-hidden="true"><svg class="i"><use href="#s-note"/></svg><p id="audioTitle"></p></div>
   <div id="shield" aria-hidden="true"></div>
+  <div id="modes" class="modes" hidden>
+    <button class="mode" id="mOrder" aria-label="차례대로 이어 듣기"><svg class="i"><use href="#s-repeat"/></svg><span>차례대로</span></button>
+    <button class="mode" id="mShuffle" aria-label="섞어서 이어 듣기"><svg class="i"><use href="#s-shuffle"/></svg><span>섞어서</span></button>
+  </div>
   <span id="playBig" hidden aria-hidden="true"><svg class="i"><use href="#s-play"/></svg></span>
   <button class="round" id="stop" aria-label="그만 보고 돌아가기"><svg class="i"><use href="#s-back"/></svg></button>
 </div>
@@ -312,7 +324,7 @@ async function search() {
   const color = new Map(fs.map(f => [f.id, f])), hits = vs.filter(v => norm(v.name).includes(q)).sort(byName);
   clearUrls();
   $('results').replaceChildren(...hits.map(v => { const f = color.get(v.folderId) || {};
-    return bookButton(v.name, f.color, v.thumb ? `<img alt="" src="${keep(v.thumb)}">` : icon(isAudio(v.blob, v.name) ? 'note' : f.sym || 'star'), () => play(v)); }));
+    return bookButton(v.name, f.color, v.thumb ? `<img alt="" src="${keep(v.thumb)}">` : icon(isAudio(v.blob, v.name) ? 'note' : f.sym || 'star'), () => play(v, hits)); }));
   $('noResult').hidden = hits.length > 0; fillRows($('results'));
 }
 $('q').addEventListener('input', search);
@@ -332,34 +344,60 @@ async function openFolder(f, push) {
   if (push) history.pushState({ v: 'folder' }, '');
   paint($('band'), f.color); $('bandSym').innerHTML = icon(f.sym); $('bandName').textContent = f.name;
   const vs = await videosIn(f.id);
-  $('videos').replaceChildren(...vs.map(v => bookButton(v.name, f.color, v.thumb ? `<img alt="" src="${keep(v.thumb)}">` : icon(isAudio(v.blob, v.name) ? 'note' : f.sym), () => play(v))));
+  $('videos').replaceChildren(...vs.map(v => bookButton(v.name, f.color, v.thumb ? `<img alt="" src="${keep(v.thumb)}">` : icon(isAudio(v.blob, v.name) ? 'note' : f.sym), () => play(v, vs))));
   $('folderEmpty').hidden = vs.length > 0;
   $('home').hidden = true; $('folder').hidden = false; scrollTo(0, 0); fillRows($('videos'));
 }
 
-function play(v) {
+// Music plays on through the shelf it was started from (in order or shuffled); a video always stops after itself.
+let queue = [], qi = 0, songs = [], trackUrl = null;
+const getMode = () => { try { return localStorage.getItem('musicMode') || 'order'; } catch { return 'order'; } };
+function shuffled(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function arrange(v) {
+  if (getMode() === 'shuffle') { queue = [v, ...shuffled(songs.filter(x => x.id !== v.id))]; qi = 0; }
+  else { queue = songs; qi = Math.max(0, songs.findIndex(x => x.id === v.id)); }
+}
+
+function play(v, list) {
   history.pushState({ v: 'player' }, '');
-  const pv = $('pv'); pv.src = keep(v.blob); $('player').hidden = false; wantPlaying = true;
-  const music = isAudio(v.blob, v.name); $('audioArt').hidden = !music;
-  if (music) { $('audioTitle').textContent = v.name; paint($('audioArt'), 'sky');
+  const music = isAudio(v.blob, v.name);
+  songs = music ? (list || [v]).filter(x => isAudio(x.blob, x.name)) : [v];
+  if (music) arrange(v); else { queue = [v]; qi = 0; }
+  $('player').hidden = false; $('player').requestFullscreen?.().catch(() => {});
+  loadTrack(queue[qi]);
+}
+
+function loadTrack(v) {
+  const pv = $('pv'); if (trackUrl) URL.revokeObjectURL(trackUrl);
+  trackUrl = URL.createObjectURL(v.blob); pv.src = trackUrl; wantPlaying = true;
+  const music = isAudio(v.blob, v.name); $('audioArt').hidden = !music; $('modes').hidden = !music || songs.length < 2;
+  if (music) { $('audioTitle').textContent = v.name; showMode();
     tx('folders', 'readonly', t => req(t.objectStore('folders').get(v.folderId))).then(f => f && paint($('audioArt'), f.color)).catch(() => {}); }
-  $('player').requestFullscreen?.().catch(() => {});
   pv.play().catch(() => {});
-  // Title and play/pause in the notification, so sound can be controlled with the screen off.
+  // Title and controls in the notification, so sound can be controlled with the screen off.
   if ('mediaSession' in navigator) {
     try { navigator.mediaSession.metadata = new MediaMetadata({ title: v.name, artist: '우리 아이 영상함', artwork: v.thumb ? [{ src: keep(v.thumb), sizes: '480x360', type: 'image/jpeg' }] : [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] }); } catch {}
     navigator.mediaSession.setActionHandler('play', () => { wantPlaying = true; pv.play().catch(() => {}); });
     navigator.mediaSession.setActionHandler('pause', () => { wantPlaying = false; pv.pause(); });
+    const many = queue.length > 1;
+    try { navigator.mediaSession.setActionHandler('nexttrack', many ? () => step(1) : null); navigator.mediaSession.setActionHandler('previoustrack', many ? () => step(-1) : null); } catch {}
   }
 }
+function step(d) { if (qi + d < 0 || qi + d >= queue.length) return false; qi += d; loadTrack(queue[qi]); return true; }
+
+function showMode() { const m = getMode(); $('mOrder').setAttribute('aria-pressed', m === 'order'); $('mShuffle').setAttribute('aria-pressed', m === 'shuffle'); }
+function setMode(m) { try { localStorage.setItem('musicMode', m); } catch {} arrange(queue[qi]); showMode(); } // keeps the current song, reorders what comes next
+$('mOrder').onclick = () => setMode('order');
+$('mShuffle').onclick = () => setMode('shuffle');
 function closePlayer() {
   wantPlaying = false; if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
   const pv = $('pv'); pv.pause(); pv.removeAttribute('src'); pv.load(); $('player').hidden = true;
+  if (trackUrl) { URL.revokeObjectURL(trackUrl); trackUrl = null; } queue = []; songs = [];
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 // Every way back (button, video end, system back) goes through history, so the steps always match.
 $('stop').onclick = () => history.back();
-$('pv').onended = () => history.back();
+$('pv').onended = () => { if (!step(1)) history.back(); };
 $('player').addEventListener('contextmenu', e => e.preventDefault());
 let pressAt = 0;
 $('shield').addEventListener('pointerdown', e => { e.preventDefault(); pressAt = Date.now(); });
