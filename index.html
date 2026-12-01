@@ -67,6 +67,9 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 .face { position: relative; flex: 1; display: grid; place-items: center; min-width: 0; }
 .folders .face { margin: 7px 7px 7px 4px; border: 2px solid color-mix(in srgb, var(--cloth-fg) 28%, transparent); border-radius: 3px; }
 .folders .cover { aspect-ratio: 3 / 4; }
+/* Home shelf: column count and cover size are computed so every folder fits on one screen. */
+.shelf.folders { grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); }
+.folders .cover { width: min(100%, var(--coverW, 100%)); align-self: center; }
 .cover svg.i { width: 50%; height: 50%; stroke-width: 2.4; }
 .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* Plank face, front edge and its shadow are all painted inside the segment, so neighbouring segments butt with no overlap. */
@@ -306,7 +309,7 @@ async function showHome() {
   const fs = await allFolders();
   $('folders').replaceChildren(...fs.map(f => bookButton(f.name, f.color, icon(f.sym), () => openFolder(f, true))));
   $('homeEmpty').hidden = fs.length > 0;
-  $('folder').hidden = true; $('home').hidden = false; fillRows($('folders'));
+  $('folder').hidden = true; $('home').hidden = false; fitFolders();
   if ($('q').value.trim()) search(); // coming back from a video keeps the search results
 }
 
@@ -337,7 +340,24 @@ function fillRows(grid) {
   const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length, extra = (cols - n % cols) % cols;
   for (let i = 0; i < extra; i++) { const f = bookButton('', 'sky', '', () => {}); f.className = 'book filler'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); grid.append(f); }
 }
-addEventListener('resize', () => { fillRows($('folders')); fillRows($('videos')); fillRows($('results')); });
+addEventListener('resize', () => { fitFolders(); fillRows($('videos')); fillRows($('results')); });
+
+// Pick the column count that gives the biggest covers while every folder still fits on screen.
+function fitFolders() {
+  const grid = $('folders'), n = grid.querySelectorAll('.book:not(.filler)').length;
+  if (!n || !grid.offsetParent) return fillRows(grid);
+  const W = grid.clientWidth, H = innerHeight - grid.getBoundingClientRect().top - scrollY * 0 - 40; // 40: bottom padding
+  const rowExtra = 23 + 12 + 34, gap = 40, pad = 28; // plank, label gap, one label line; row gap; book side padding
+  let best = { cols: 1, w: 0 };
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols);
+    const w = Math.min(W / cols - pad, ((H - rows * rowExtra - (rows - 1) * gap) / rows) * 3 / 4);
+    if (w > best.w) best = { cols, w };
+  }
+  const w = Math.max(best.w, 110); // below this a cover is too small to tap; then the page scrolls instead
+  grid.style.setProperty('--cols', best.cols); grid.style.setProperty('--coverW', Math.floor(w) + 'px');
+  fillRows(grid);
+}
 
 async function openFolder(f, push) {
   current = f; clearUrls();
