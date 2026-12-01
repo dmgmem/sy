@@ -116,6 +116,15 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 #player .round { position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); left: calc(16px + env(safe-area-inset-left, 0px)); }
 
 /* Parent screen: plain operating sheet, standard controls. */
+/* Parent-only cover picker, above the parent sheet. */
+#framePick { position: fixed; inset: 0; z-index: 40; background: rgba(10, 16, 40, .85); display: grid; place-items: center;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.fp-box { width: min(100%, 900px); background: #fff; color: var(--ink); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; font-family: var(--ui); }
+.fp-box h3 { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+#fpv { width: 100%; max-height: 60vh; background: #000; border-radius: 8px; }
+#fpMsg { margin: 0; line-height: 1.5; }
+.fp-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
 #admin { position: fixed; inset: 0; z-index: 30; overflow-y: auto; background: var(--sheet); color: var(--ink); font-family: var(--ui); font-size: 16px; user-select: text; -webkit-user-select: text;
   padding: calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 #admin .wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
@@ -204,6 +213,15 @@ legend { font-weight: 600; margin-bottom: 8px; }
   </div>
   <span id="playBig" hidden aria-hidden="true"><svg class="i"><use href="#s-play"/></svg></span>
   <button class="round" id="stop" aria-label="그만 보고 돌아가기"><svg class="i"><use href="#s-back"/></svg></button>
+</div>
+
+<div id="framePick" hidden role="dialog" aria-labelledby="fpTitle">
+  <div class="fp-box">
+    <h3 id="fpTitle"></h3>
+    <video id="fpv" controls playsinline muted preload="metadata"></video>
+    <p id="fpMsg" role="status"></p>
+    <div class="fp-actions"><button class="btn primary" id="fpTake">이 장면으로 정하기</button><button class="btn" id="fpCancel">취소</button></div>
+  </div>
 </div>
 
 <section id="admin" hidden aria-labelledby="adminTitle">
@@ -514,6 +532,32 @@ async function renderAdmin() {
 }
 
 const openFolders = new Set();
+// Cover picker: the parent scrubs to a frame and saves it as the cover.
+let fpUrl = null, fpVideo = null;
+const fpSay = t => { $('fpMsg').textContent = t; };
+function pickFrame(v) {
+  fpVideo = v; fpUrl = URL.createObjectURL(v.blob);
+  $('fpv').src = fpUrl; $('fpTitle').textContent = v.name; $('fpTake').disabled = false;
+  fpSay('영상을 원하는 장면까지 넘긴 뒤 "이 장면으로 정하기"를 눌러 주세요.');
+  $('framePick').hidden = false;
+}
+function closePick() {
+  const el = $('fpv'); el.pause(); el.removeAttribute('src'); el.load();
+  if (fpUrl) URL.revokeObjectURL(fpUrl); fpUrl = null; $('framePick').hidden = true;
+}
+$('fpv').onerror = () => { if ($('framePick').hidden) return;
+  $('fpTake').disabled = true; fpSay('이 기기에서는 이 영상을 열 수 없어요. 형식이 맞지 않는 것 같아요. 컴퓨터에서 mp4로 바꿔 다시 넣어 주세요.'); };
+$('fpCancel').onclick = closePick;
+$('fpTake').onclick = async () => {
+  const el = $('fpv'); if (!el.videoWidth) return fpSay('아직 영상이 열리지 않았어요. 잠시 뒤 다시 눌러 주세요.');
+  el.pause();
+  const w = 480, c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * el.videoHeight / el.videoWidth);
+  let blob = null; try { c.getContext('2d').drawImage(el, 0, 0, c.width, c.height); blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85)); } catch {}
+  if (!blob) return fpSay('이 장면을 찍지 못했어요. 조금 옆 장면으로 옮겨서 다시 눌러 주세요.');
+  const v = fpVideo; await tx('videos', 'readwrite', t => req(t.objectStore('videos').put({ ...v, thumb: blob }))); v.thumb = blob;
+  closePick(); status(`"${v.name}"의 대표 화면을 바꿨어요.`); renderAdmin();
+};
+
 function videoRow(v, f, fs) {
       const row = document.createElement('div'); row.className = 'vrow';
       row.innerHTML = (v.thumb ? `<img alt="" src="${keep(v.thumb)}">` : '<span class="noimg"></span>') + '<input type="text" maxlength="40" aria-label="영상 제목"><button class="btn danger">삭제</button>';
@@ -525,7 +569,11 @@ function videoRow(v, f, fs) {
       move.onchange = async () => { const to = fs.find(o => o.id === +move.value);
         await tx('videos', 'readwrite', t => req(t.objectStore('videos').put({ ...v, folderId: to.id }))); status(`"${v.name}"을(를) "${to.name}"(으)로 옮겼어요.`); renderAdmin(); };
       vin.after(move);
-      twoStep(row.querySelector('.btn'), '삭제', async () => { await tx('videos', 'readwrite', t => req(t.objectStore('videos').delete(v.id))); status(`"${v.name}"을(를) 지웠어요.`); renderAdmin(); });
+      if (!isAudio(v.blob, v.name)) { // the parent picks the cover frame themselves
+        const pick = document.createElement('button'); pick.className = 'btn'; pick.textContent = '장면 고르기';
+        pick.onclick = () => pickFrame(v); move.after(pick);
+      }
+      twoStep(row.querySelector('.btn.danger'), '삭제', async () => { await tx('videos', 'readwrite', t => req(t.objectStore('videos').delete(v.id))); status(`"${v.name}"을(를) 지웠어요.`); renderAdmin(); });
       return row;
 }
 
