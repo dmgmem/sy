@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-29T02:56:57.393965+00:00",
+  "generatedAt": "2026-12-01T01:04:36.649812+00:00",
   "title": "Design System: 우리 아이 영상함",
   "extensions": {
     "colorMeta": {
@@ -228,6 +228,46 @@
           "#ffaca1",
           "#ffd7cc"
         ]
+      },
+      "ink-placeholder": {
+        "role": "neutral",
+        "displayName": "Placeholder Ink",
+        "canonical": "#5d6585",
+        "tonalRamp": [
+          "#080a17",
+          "#1f2438",
+          "#383e57",
+          "#5d6585",
+          "#7a809b",
+          "#9ea3ba",
+          "#c4c8da",
+          "#ebeef9"
+        ]
+      },
+      "danger-line": {
+        "role": "error",
+        "displayName": "Danger Line",
+        "canonical": "#efc3bf",
+        "tonalRamp": [
+          "#260000",
+          "#500000",
+          "#7e0a08",
+          "#af241d",
+          "#cd584b",
+          "#e88678",
+          "#efc3bf",
+          "#ffdfd5"
+        ]
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "Night Scrim",
+        "canonical": "rgba(10, 16, 40, .85)"
+      },
+      "screen-black": {
+        "role": "neutral",
+        "displayName": "Screen Black",
+        "canonical": "#000000"
       }
     },
     "typographyMeta": {
@@ -237,7 +277,7 @@
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Parent sheet title."
+        "purpose": "Parent sheet title; also the song title on the music screen."
       },
       "title": {
         "displayName": "Title",
@@ -253,7 +293,23 @@
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Legends and status on the parent sheet."
+        "purpose": "Legends, the status bar and the folder toggle on the parent sheet."
+      },
+      "body-shelf": {
+        "displayName": "Shelf base",
+        "purpose": "Root size of the child's side (Jua 18px)."
+      },
+      "search": {
+        "displayName": "Search",
+        "purpose": "Text typed into the home search pill."
+      },
+      "title-sheet": {
+        "displayName": "Sheet title",
+        "purpose": "Folder-card and cover-picker headings on the parent sheet."
+      },
+      "label-small": {
+        "displayName": "Label small",
+        "purpose": "Word under each music order button."
       }
     },
     "shadows": [
@@ -275,7 +331,12 @@
       {
         "name": "float",
         "value": "0 6px 12px rgba(0,0,0,.35)",
-        "purpose": "Round back button; the folder band uses .3."
+        "purpose": "Round back button and pressed music order button; the folder band uses .3."
+      },
+      {
+        "name": "status-lift",
+        "value": "0 4px 10px rgba(0,0,0,.18)",
+        "purpose": "Sticky status bar, the one shadow on the parent sheet."
       }
     ],
     "motion": [
@@ -299,6 +360,49 @@
       {
         "name": "tablet",
         "value": "600px"
+      },
+      {
+        "name": "short",
+        "value": "max-height: 520px",
+        "purpose": "Music note shrinks to 28vh."
+      }
+    ],
+    "pictogramSizes": [
+      {
+        "value": "24px",
+        "use": "search glass"
+      },
+      {
+        "value": "26px",
+        "use": "gear, folder chip"
+      },
+      {
+        "value": "30px",
+        "use": "symbol tile"
+      },
+      {
+        "value": "40px",
+        "use": "round button"
+      },
+      {
+        "value": "44px",
+        "use": "music order button"
+      },
+      {
+        "value": "52px",
+        "use": "band pictogram"
+      },
+      {
+        "value": "72px",
+        "use": "play marker"
+      },
+      {
+        "value": "96px",
+        "use": "empty shelf"
+      },
+      {
+        "value": "min(40vw, 40vh)",
+        "use": "music note (28vh under 520px tall)"
       }
     ]
   },
@@ -366,11 +470,43 @@
       "description": "Radio pickers for a new folder's bookcloth and pictogram.",
       "html": "<div class=\"ds-pick\"><label><input type=\"radio\" name=\"c\" checked><span class=\"ds-sw\" style=\"--cloth:#d9482b\"></span></label><label><input type=\"radio\" name=\"c\"><span class=\"ds-sw\" style=\"--cloth:#6cc0ec\"></span></label><label><input type=\"radio\" name=\"s\" checked><span class=\"ds-sym\"><svg viewBox=\"0 0 24 24\"><path d=\"m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z\"/></svg></span></label></div>",
       "css": ".ds-pick{display:flex;gap:10px;background:#f3f5fb;padding:12px}.ds-pick label{position:relative;cursor:pointer}.ds-pick input{position:absolute;opacity:0}.ds-sw{display:block;width:44px;height:44px;border-radius:50%;background:var(--cloth);border:3px solid #fff;box-shadow:0 0 0 1px #d5dbec}.ds-pick input:checked+.ds-sw{box-shadow:0 0 0 3px #1c2340}.ds-sym{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font-size:30px;background:#fff;border:1px solid #d5dbec;color:#1c2340}.ds-sym svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}.ds-pick input:checked+.ds-sym{border:2px solid #1c2340;background:#f4c24b}.ds-pick input:focus-visible+span{outline:3px solid #1d3a8a;outline-offset:2px}"
+    },
+    {
+      "name": "Search Pill",
+      "kind": "input",
+      "refersTo": "search-field",
+      "description": "The child side's one text field, a white pill on the shelf; results show as books.",
+      "html": "<label class=\"ds-find\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-4-4\"/></svg><input placeholder=\"제목으로 찾기\"></label>",
+      "css": ".ds-find{display:flex;align-items:center;gap:10px;max-width:520px;min-height:52px;padding:0 18px;background:#fff;color:#1c2340;border-radius:999px;font-family:Jua,'Noto Sans KR',sans-serif}.ds-find svg{width:24px;height:24px;flex:none}.ds-find input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:1.15rem;color:#1c2340}.ds-find input:focus{outline:none}.ds-find input::placeholder{color:#5d6585}.ds-find:focus-within{outline:4px solid #f4c24b;outline-offset:2px}"
+    },
+    {
+      "name": "Music Order Buttons",
+      "kind": "button",
+      "refersTo": "mode-button",
+      "description": "Two 112px circles on the music screen's cloth; the pressed one turns solid white.",
+      "html": "<div class=\"ds-modes\"><button class=\"ds-mode\" aria-pressed=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m17 2 4 4-4 4\"/><path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/><path d=\"m7 22-4-4 4-4\"/><path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/></svg><span>차례대로</span></button><button class=\"ds-mode\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 3h5v5\"/><path d=\"M4 20 21 3\"/><path d=\"M21 16v5h-5\"/><path d=\"m15 15 6 6\"/><path d=\"M4 4l5 5\"/></svg><span>섞어서</span></button></div>",
+      "css": ".ds-modes{display:flex;gap:24px;justify-content:center;padding:24px;background:#6cc0ec}.ds-mode{width:112px;height:112px;border:0;border-radius:50%;background:rgba(255,255,255,.4);color:#1c2340;display:grid;place-items:center;align-content:center;gap:4px}.ds-mode svg{width:44px;height:44px}.ds-mode span{font-family:'Samsung One Korean','Noto Sans KR',system-ui,sans-serif;font-size:.95rem;font-weight:600}.ds-mode[aria-pressed=\"true\"]{background:#fff;box-shadow:0 6px 12px rgba(0,0,0,.3)}"
+    },
+    {
+      "name": "Status Bar",
+      "kind": "custom",
+      "refersTo": "status-bar",
+      "description": "Sticky plank bar on the parent sheet reporting what just happened.",
+      "html": "<p class=\"ds-status\" role=\"status\">\"동요\" 폴더를 만들었어요.</p>",
+      "css": ".ds-status{margin:0;font-family:'Samsung One Korean','Noto Sans KR',system-ui,sans-serif;font-weight:600;background:#f4c24b;color:#1c2340;border-radius:10px;padding:12px 14px;box-shadow:0 4px 10px rgba(0,0,0,.18)}"
+    },
+    {
+      "name": "Cover Picker Dialog",
+      "kind": "card",
+      "refersTo": "dialog",
+      "description": "Parent-only dialog on the night scrim for choosing a video's cover frame.",
+      "html": "<div class=\"ds-scrim\"><div class=\"ds-dialog\"><h2>대표 화면 고르기</h2><div class=\"ds-well\"></div><div class=\"ds-actions\"><button class=\"ds-dbtn ds-dbtn-primary\">이 장면으로 정하기</button><button class=\"ds-dbtn\">취소</button></div></div></div>",
+      "css": ".ds-scrim{background:rgba(10,16,40,.85);padding:16px;display:grid;place-items:center}.ds-dialog{width:min(100%,900px);background:#fff;color:#1c2340;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;font-family:'Samsung One Korean','Noto Sans KR',system-ui,sans-serif}.ds-dialog h2{margin:0;font-size:1.1rem}.ds-well{aspect-ratio:16/9;background:#000;border-radius:8px}.ds-actions{display:flex;gap:12px;flex-wrap:wrap}.ds-dbtn{border:1px solid #d5dbec;background:#fff;color:#1c2340;border-radius:10px;padding:10px 16px;font:inherit;min-height:44px}.ds-dbtn-primary{background:#1d3a8a;border-color:#1d3a8a;color:#fff}"
     }
   ],
   "narrative": {
     "northStar": "The Child's Own Bookshelf",
-    "overview": "**Creative North Star: \"The Child's Own Bookshelf\"**\n\nThe child's side is a painted bookshelf. Every folder and every video is a picture book standing face-out on a thick yellow plank against a deep cobalt wall. A folder is known by its bookcloth colour and one large drawn pictogram, never by its name. Picking a book lifts it off the shelf toward the child before the next screen opens. The density is low: two covers across a portrait phone, two-by-two on a portrait tablet, four across in landscape, with 40px between shelves.\n\nThe parent's side is a different material on purpose: a plain, cool, light operating sheet with standard rounded controls, the house font only on its title. It sits over the shelf and never borrows the shelf's colours except the cobalt for its primary action.\n\nThe world rejects the category default of a white feed of rounded thumbnail cards. There is no chrome on the child's side beyond one gear (top right) and, inside a folder, one big round back button.",
+    "overview": "**Creative North Star: \"The Child's Own Bookshelf\"**\n\nThe child's side is a painted bookshelf. Every folder and every video is a picture book standing face-out on a thick yellow plank against a deep cobalt wall. A folder is known by its bookcloth colour and one large drawn pictogram, never by its name. Picking a book lifts it off the shelf toward the child before the next screen opens. The density is low: on the home shelf the covers grow as large as the screen allows while every folder still fits on one screen; inside a folder, two covers across a portrait phone, two-by-two on a portrait tablet, four across in landscape, with 40px between shelves.\n\nThe parent's side is a different material on purpose: a plain, cool, light operating sheet with standard rounded controls, the house font only on its title. It sits over the shelf and never borrows the shelf's colours except the cobalt for its primary action.\n\nThe world rejects the category default of a white feed of rounded thumbnail cards. There is no chrome on the child's side beyond one white search pill and the gear (top of the home shelf), one big round back button inside a folder and in the player, and, on the music screen only, two round order buttons.",
     "keyCharacteristics": [
       "Cobalt wall, yellow planks, books standing face-out.",
       "Six bookcloth colours carry folder identity; the folder band repeats the cloth so the child knows where she is.",
@@ -386,7 +522,7 @@
       },
       {
         "name": "The Two Materials Rule",
-        "body": "Cobalt, plank and cloth belong to the child's shelf. The parent sheet stays cool and neutral, using cobalt only for its primary action.",
+        "body": "Cobalt, plank and cloth belong to the child's shelf. The parent sheet stays cool and neutral, using cobalt only for its primary action and plank only to mark what is selected or what just happened (the selected symbol tile, the status bar). Cloth appears on the sheet only as a folder's own chip.",
         "section": "colors"
       },
       {
@@ -412,7 +548,7 @@
     "donts": [
       "Don't put white rounded thumbnail cards in a feed on the child's side.",
       "Don't add text-only controls, small controls or native video controls on the child's side.",
-      "Don't add any child-side chrome beyond the gear and the round back button.",
+      "Don't add any child-side chrome beyond the search pill, the gear, the round back button and, on the music screen, the two order buttons.",
       "Don't use plank, cloth or Jua body text on the parent sheet; its only Jua is the title."
     ]
   }
