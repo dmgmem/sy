@@ -103,6 +103,7 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 /* Music has no picture: show the folder's cloth with a big note instead of a black screen. */
 #audioArt { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 24px; background: var(--cloth); color: var(--cloth-fg); text-align: center; padding: 24px; }
 #audioArt svg.i { font-size: min(40vw, 40vh); stroke-width: 1.8; }
+#audioImg { width: min(60vw, 52vh); aspect-ratio: 1; object-fit: cover; border-radius: 8px; box-shadow: 0 10px 24px rgba(0, 0, 0, .35); }
 #audioArt p { margin: 0; font-size: 1.8rem; word-break: keep-all; overflow-wrap: anywhere; }
 /* Music only: how the next song is chosen. Sits above the shield so it stays tappable. */
 .modes { position: absolute; z-index: 1; left: 0; right: 0; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; gap: 24px; }
@@ -205,7 +206,7 @@ legend { font-weight: 600; margin-bottom: 8px; }
 
 <div id="player" hidden>
   <video id="pv" playsinline disablepictureinpicture></video>
-  <div id="audioArt" hidden aria-hidden="true"><svg class="i"><use href="#s-note"/></svg><p id="audioTitle"></p></div>
+  <div id="audioArt" hidden aria-hidden="true"><svg class="i" id="audioNote"><use href="#s-note"/></svg><img id="audioImg" alt="" hidden><p id="audioTitle"></p></div>
   <div id="shield" aria-hidden="true"></div>
   <div id="modes" class="modes" hidden>
     <button class="mode" id="mOrder" aria-label="차례대로 이어 듣기"><svg class="i"><use href="#s-repeat"/></svg><span>차례대로</span></button>
@@ -288,6 +289,72 @@ const videosIn = fid => tx('videos', 'readonly', t => req(t.objectStore('videos'
 
 // Grab one frame as the cover picture, so the shelf shows images instead of live video elements.
 const isAudio = (blob, name = '') => (blob.type || '').startsWith('audio/') || /\.(mp3|m4a|aac|wav|ogg|oga|flac|opus|wma)$/i.test(name);
+
+// ---------- music album art ----------
+// Reads the picture embedded in mp3 (ID3v2 APIC), m4a/mp4 (covr atom) or flac (PICTURE block). Returns null when there is none.
+async function embeddedArt(file) {
+  const bytes = async (a, b) => new Uint8Array(await file.slice(a, b).arrayBuffer());
+  const u32 = (d, i) => ((d[i] << 24) >>> 0) + (d[i + 1] << 16) + (d[i + 2] << 8) + d[i + 3];
+  const str = (d, i, n) => String.fromCharCode(...d.subarray(i, i + n));
+  const head = await bytes(0, 12);
+  if (str(head, 0, 3) === 'ID3') {
+    const ver = head[3], syncsafe = (d, i) => (d[i] << 21) | (d[i + 1] << 14) | (d[i + 2] << 7) | d[i + 3];
+    const tag = await bytes(10, 10 + syncsafe(head, 6));
+    for (let i = 0; i + 10 <= tag.length && tag[i];) {
+      const id = str(tag, i, 4), size = ver === 4 ? syncsafe(tag, i + 4) : u32(tag, i + 4), body = tag.subarray(i + 10, i + 10 + size);
+      if (id === 'APIC') {
+        const enc = body[0]; let p = body.indexOf(0, 1); const mime = str(body, 1, p - 1) || 'image/jpeg'; p += 2; // skip mime NUL and picture type
+        if (enc === 1 || enc === 2) { while (p + 1 < body.length && (body[p] || body[p + 1])) p += 2; p += 2; } else { while (p < body.length && body[p]) p++; p++; } // description
+        return new Blob([body.subarray(p)], { type: mime.includes('/') ? mime : 'image/' + mime.toLowerCase() });
+      }
+      if (size <= 0) break; i += 10 + size;
+    }
+    return null;
+  }
+  if (str(head, 0, 4) === 'fLaC') {
+    for (let pos = 4; pos < file.size;) {
+      const h = await bytes(pos, pos + 4), type = h[0] & 0x7f, len = (h[1] << 16) | (h[2] << 8) | h[3];
+      if (type === 6) {
+        const d = await bytes(pos + 4, pos + 4 + len); let p = 4; const ml = u32(d, p); const mime = str(d, p + 4, ml); p += 4 + ml;
+        p += 4 + u32(d, p) + 16; const dl = u32(d, p); return new Blob([d.subarray(p + 4, p + 4 + dl)], { type: mime || 'image/jpeg' });
+      }
+      if (h[0] & 0x80) break; pos += 4 + len;
+    }
+    return null;
+  }
+  if (str(head, 4, 4) === 'ftyp') { // MP4 family: walk moov > udta > meta > ilst > covr > data
+    const find = async (start, end, name) => {
+      for (let pos = start; pos + 8 <= end;) {
+        const h = await bytes(pos, pos + 16); let size = u32(h, 0), hdr = 8;
+        if (size === 1) { size = u32(h, 8) * 2 ** 32 + u32(h, 12); hdr = 16; } else if (size === 0) size = end - pos;
+        if (size < 8) return null;
+        if (str(h, 4, 4) === name) return { start: pos + hdr, end: pos + size };
+        pos += size;
+      }
+      return null;
+    };
+    const moov = await find(0, file.size, 'moov'); if (!moov) return null;
+    const udta = await find(moov.start, moov.end, 'udta');
+    let box = await find((udta || moov).start, (udta || moov).end, 'meta'); // usually moov > udta > meta, sometimes moov > meta
+    for (const name of ['ilst', 'covr', 'data']) {
+      if (!box) return null;
+      box = await find(box.start + (name === 'ilst' ? 4 : 0), box.end, name); // meta carries 4 bytes of version/flags before its children
+    }
+    if (!box) return null;
+    const d = await bytes(box.start, box.end), type = u32(d, 0);
+    return new Blob([d.subarray(8)], { type: type === 14 ? 'image/png' : 'image/jpeg' });
+  }
+  return null;
+}
+// Shrink any picture to a small JPEG cover; null if the browser cannot read it.
+async function coverFromImage(blob) {
+  try {
+    const img = await createImageBitmap(blob), w = 480, c = document.createElement('canvas');
+    c.width = w; c.height = Math.round(w * img.height / img.width); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+  } catch { return null; }
+}
+async function musicCover(file) { try { const art = await embeddedArt(file); return art ? await coverFromImage(art) : null; } catch { return null; } }
 
 function makeThumb(file) {
   return new Promise(done => {
@@ -410,6 +477,7 @@ function loadTrack(v) {
   trackUrl = URL.createObjectURL(v.blob); pv.src = trackUrl; wantPlaying = true;
   const music = isAudio(v.blob, v.name); $('audioArt').hidden = !music; $('modes').hidden = !music || songs.length < 2;
   if (music) { $('audioTitle').textContent = v.name; showMode();
+    $('audioImg').hidden = !v.thumb; $('audioNote').style.display = v.thumb ? 'none' : ''; if (v.thumb) $('audioImg').src = keep(v.thumb);
     tx('folders', 'readonly', t => req(t.objectStore('folders').get(v.folderId))).then(f => f && paint($('audioArt'), f.color)).catch(() => {}); }
   pv.play().catch(() => {});
   // Title and controls in the notification, so sound can be controlled with the screen off.
@@ -569,9 +637,20 @@ function videoRow(v, f, fs) {
       move.onchange = async () => { const to = fs.find(o => o.id === +move.value);
         await tx('videos', 'readwrite', t => req(t.objectStore('videos').put({ ...v, folderId: to.id }))); status(`"${v.name}"을(를) "${to.name}"(으)로 옮겼어요.`); renderAdmin(); };
       vin.after(move);
+      const saveCover = async (blob, msg) => { await tx('videos', 'readwrite', t => req(t.objectStore('videos').put({ ...v, thumb: blob }))); v.thumb = blob; status(msg); renderAdmin(); };
       if (!isAudio(v.blob, v.name)) { // the parent picks the cover frame themselves
         const pick = document.createElement('button'); pick.className = 'btn'; pick.textContent = '장면 고르기';
         pick.onclick = () => pickFrame(v); move.after(pick);
+      } else { // music: album art inside the file, or any photo the parent chooses
+        const photo = document.createElement('label'); photo.className = 'btn'; photo.innerHTML = '사진으로 표지<input type="file" accept="image/*" hidden>';
+        photo.querySelector('input').onchange = async e => { const f0 = e.target.files[0]; e.target.value = ''; if (!f0) return;
+          const c = await coverFromImage(f0); c ? saveCover(c, `"${v.name}"의 표지를 바꿨어요.`) : status('이 사진은 열 수 없어요. 다른 사진을 골라 주세요.'); };
+        move.after(photo);
+        if (!v.thumb) {
+          const find = document.createElement('button'); find.className = 'btn'; find.textContent = '표지 찾기';
+          find.onclick = async () => { const c = await musicCover(v.blob); c ? saveCover(c, `"${v.name}" 파일 속 앨범 사진을 표지로 넣었어요.`) : status(`"${v.name}" 파일에는 앨범 사진이 없어요. "사진으로 표지"로 골라 주세요.`); };
+          move.after(find);
+        }
       }
       twoStep(row.querySelector('.btn.danger'), '삭제', async () => { await tx('videos', 'readwrite', t => req(t.objectStore('videos').delete(v.id))); status(`"${v.name}"을(를) 지웠어요.`); renderAdmin(); });
       return row;
@@ -592,7 +671,7 @@ async function addVideos(f, files, input, skipped = 0) {
   for (const [i, file] of files.entries()) {
     status(`저장 중… ${i + 1}/${files.length} (고른 영상 ${files.length}개) — 화면을 켜 둔 채로 기다려 주세요.`);
     try {
-      const thumb = isAudio(file, file.name) ? null : await makeThumb(file); // music: the cover shows the folder picture
+      const thumb = isAudio(file, file.name) ? await musicCover(file) : await makeThumb(file); // music: album art inside the file, if any
       await tx('videos', 'readwrite', t => req(t.objectStore('videos').add({ folderId: f.id, name: titleFor(file, have + ok + 1), blob: file, thumb, at: Date.now() + i })));
       ok++; log({ folder: f.name, total: files.length, saved: ok });
     } catch (err) {
