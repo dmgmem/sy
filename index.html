@@ -120,7 +120,7 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 #framePick { position: fixed; inset: 0; z-index: 40; background: rgba(10, 16, 40, .85); display: grid; place-items: center;
   padding: calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 .fp-box { width: min(100%, 900px); background: #fff; color: var(--ink); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; font-family: var(--ui); }
-.fp-box h3 { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+.fp-box h2 { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
 #fpv { width: 100%; max-height: 60vh; background: #000; border-radius: 8px; }
 #fpMsg { margin: 0; line-height: 1.5; }
 .fp-actions { display: flex; gap: 12px; flex-wrap: wrap; }
@@ -217,7 +217,7 @@ legend { font-weight: 600; margin-bottom: 8px; }
 
 <div id="framePick" hidden role="dialog" aria-labelledby="fpTitle">
   <div class="fp-box">
-    <h3 id="fpTitle"></h3>
+    <h2 id="fpTitle"></h2>
     <video id="fpv" controls playsinline muted preload="metadata"></video>
     <p id="fpMsg" role="status"></p>
     <div class="fp-actions"><button class="btn primary" id="fpTake">이 장면으로 정하기</button><button class="btn" id="fpCancel">취소</button></div>
