@@ -757,6 +757,8 @@ async function addVideos(f, files, input, skipped = 0) {
 checkLimit();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  // A pinned app is rarely reopened, so also look for a new version each time it comes back on screen.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {}); });
   let reloaded = false; // a new version took over: show it right away, unless something is playing or being edited
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && $('player').hidden && $('admin').hidden) { reloaded = true; location.reload(); } });
 }
