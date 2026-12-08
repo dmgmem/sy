@@ -120,7 +120,7 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 #lock { position: fixed; inset: 0; z-index: 25; background: var(--shelf); color: var(--on-shelf); display: grid; place-content: center; justify-items: center; gap: 20px; text-align: center; padding: 24px; touch-action: none; }
 #lock > svg.i { font-size: min(40vw, 40vh); color: var(--plank); }
 #lock p { margin: 0; font-size: 2rem; }
-#lock .gear { position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); right: calc(16px + env(safe-area-inset-right, 0px)); }
+#lock .gear, #ask .gear { position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); right: calc(16px + env(safe-area-inset-right, 0px)); }
 .limits { display: flex; gap: 12px; flex-wrap: wrap; }
 /* Screen on: pick how long to watch. The pie shows the amount, so a child who cannot read sees "more" or "less". */
 #ask { position: fixed; inset: 0; z-index: 25; background: var(--shelf); color: var(--on-shelf); display: grid; place-content: center; gap: 32px; padding: 24px; touch-action: manipulation; }
@@ -237,6 +237,7 @@ legend { font-weight: 600; margin-bottom: 8px; }
     <button class="pie" data-min="45" style="--p:75"><i></i>45분</button>
     <button class="pie" data-min="60" style="--p:100"><i></i>60분</button>
   </div>
+  <button class="gear" aria-label="부모 설정: 2초 동안 길게 누르세요"><svg class="i"><use href="#s-gear"/></svg></button>
 </div>
 
 <div id="lock" hidden>
@@ -532,14 +533,17 @@ function setMode(m) { try { localStorage.setItem('musicMode', m); } catch {} arr
 $('mOrder').onclick = () => setMode('order');
 $('mShuffle').onclick = () => setMode('shuffle');
 function closePlayer() {
-  wantPlaying = false; if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
+  leaving = false; wantPlaying = false; if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
   const pv = $('pv'); pv.pause(); pv.removeAttribute('src'); pv.load(); $('player').hidden = true;
   if (trackUrl) { URL.revokeObjectURL(trackUrl); trackUrl = null; } queue = []; songs = [];
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 // Every way back (button, video end, system back) goes through history, so the steps always match.
-$('stop').onclick = () => history.back();
-$('pv').onended = () => { if (!step(1)) history.back(); };
+// Once per close: a second call before popstate arrives (double tap, the timeupdate that pause fires) would go back a screen too far.
+let leaving = false;
+const leavePlayer = () => { if (!leaving) { leaving = true; history.back(); } };
+$('stop').onclick = leavePlayer;
+$('pv').onended = () => { if (!step(1)) leavePlayer(); };
 $('player').addEventListener('contextmenu', e => e.preventDefault());
 let pressAt = 0;
 $('shield').addEventListener('pointerdown', e => { e.preventDefault(); pressAt = Date.now(); });
@@ -570,7 +574,7 @@ for (const gear of document.querySelectorAll('.gear')) {
 }
 
 // ---------- time limit ----------
-// limitOn: ask how long each time the screen comes on. limitEnd: when the chosen time runs out (stored, so restarting keeps the lock).
+// limitOn: ask how long when no time is set. limitEnd: when the chosen time runs out (stored, so restarting keeps the lock).
 const store = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} };
 const limitOn = () => { try { return !!localStorage.getItem('limitOn'); } catch { return false; } };
 const limitEnd = () => { try { return +localStorage.getItem('limitEnd') || 0; } catch { return 0; } };
@@ -578,7 +582,7 @@ const timeUp = () => limitEnd() > 0 && Date.now() >= limitEnd();
 function checkLimit() {
   const up = timeUp(), ask = limitOn() && !limitEnd();
   $('lock').hidden = !up; $('ask').hidden = up || !ask;
-  if ((up || ask) && !$('player').hidden) history.back(); // closes the player the same way the back button does
+  if ((up || ask) && !$('player').hidden) { wantPlaying = false; $('pv').pause(); leavePlayer(); }
   if (!$('admin').hidden) showLimit();
 }
 function showLimit() {
