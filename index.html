@@ -583,18 +583,16 @@ function checkLimit() {
 }
 function showLimit() {
   const end = limitEnd(), left = Math.ceil((end - Date.now()) / 60000), at = new Date(end).toLocaleTimeString('ko', { hour: 'numeric', minute: '2-digit' });
-  $('limitNow').textContent = !limitOn() ? '제한 없이 볼 수 있어요. 켜면 화면을 켤 때마다 15·30·45·60분 중에서 고르는 화면이 먼저 나와요.'
+  $('limitNow').textContent = !limitOn() ? '제한 없이 볼 수 있어요. 켜면 15·30·45·60분 중에서 고르는 화면이 나오고, 고른 시간은 화면을 껐다 켜도 이어서 줄어들어요.'
     : timeUp() ? '시간이 끝나 아이 화면이 잠겨 있어요. "켜기"를 누르면 시간을 다시 고를 수 있고, "제한 끄기"를 누르면 제한 없이 풀려요.'
     : end ? `${at}까지 볼 수 있어요 (${left}분 남음). 시간이 되면 영상이 멈추고 잠겨요.` : '아이 화면으로 돌아가면 시간을 고르는 화면이 나와요.';
 }
 $('limitOn').onclick = () => { store('limitOn', '1'); store('limitEnd'); checkLimit(); };
 $('limitOff').onclick = () => { store('limitOn'); store('limitEnd'); checkLimit(); };
 document.querySelectorAll('.pie').forEach(b => b.onclick = () => { store('limitEnd', Date.now() + b.dataset.min * 60000); checkLimit(); });
-// Screen comes back on: ask again, unless the time already ran out (that stays locked until the parent opens it).
-const onWake = () => { if (document.visibilityState === 'visible' && limitOn() && !timeUp()) store('limitEnd'); checkLimit(); };
 setInterval(checkLimit, 5000);
 $('pv').addEventListener('timeupdate', () => { if (timeUp()) checkLimit(); }); // keeps firing with the screen off while sound plays
-document.addEventListener('visibilitychange', onWake);
+document.addEventListener('visibilitychange', checkLimit); // screen on: time left carries on, no time yet asks, time up stays locked
 
 function openAdmin() {
   document.querySelectorAll('.gear').forEach(g => g.classList.remove('holding')); $('admin').hidden = false; renderAdmin(); showLimit();
@@ -752,7 +750,7 @@ async function addVideos(f, files, input, skipped = 0) {
 }
 
 // ---------- start ----------
-onWake();
+checkLimit();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
   let reloaded = false; // a new version took over: show it right away, unless something is playing or being edited

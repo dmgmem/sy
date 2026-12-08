@@ -329,7 +329,7 @@ A 52px circle of white at 12% opacity with a white gear. Held for 2s, plank yell
 When the parent's time limit runs out, the player closes and the shelf blue covers everything: a large plank-yellow moon, "오늘은 여기까지!" in Headline, and a Gear in the top right corner. Only the 2s hold opens it; the end time is stored, so restarting the app keeps it locked. The parent sheet turns the limit on (which also unlocks and asks again) or off.
 
 ### Time Picker (screen on)
-With the limit on, every time the screen comes back on the shelf blue covers everything with four white cards: a pie filled plank yellow by a quarter, half, three quarters or whole, over "15분 / 30분 / 45분 / 60분". A tap starts that much time and shows the shelf. A lock that already ran out stays a lock.
+With the limit on and no time chosen yet (first time, or after the parent unlocks with 켜기), the shelf blue covers everything with four white cards: a pie filled plank yellow by a quarter, half, three quarters or whole, over "15분 / 30분 / 45분 / 60분". A tap starts that much time and shows the shelf. Turning the screen off and on keeps counting the time left; a lock that already ran out stays a lock.
 
 ### Music Screen
 When a track has no picture, the player shows the folder's cloth full-screen with its foreground: a large note (stroke 1.8) and the title in Headline beneath it, centred. It takes no taps of its own; the shield still pauses and resumes.
