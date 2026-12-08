@@ -47,10 +47,10 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 #q::placeholder { color: #5d6585; }
 
 /* Parent entry: hold for 2s; the plank colour fills in while held. */
-#gear { flex: none; width: 52px; height: 52px; border: 0; border-radius: 50%; font-size: 26px; color: var(--on-shelf);
+.gear { flex: none; width: 52px; height: 52px; border: 0; border-radius: 50%; font-size: 26px; color: var(--on-shelf);
   background: linear-gradient(var(--plank), var(--plank)) bottom / 100% 0% no-repeat, rgba(255,255,255,.12);
   display: grid; place-items: center; }
-#gear.holding { background-size: 100% 100%, auto; color: var(--ink); transition: background-size 2s linear, color .3s 1.7s; }
+.gear.holding { background-size: 100% 100%, auto; color: var(--ink); transition: background-size 2s linear, color .3s 1.7s; }
 
 /* Shelf grid: each slot carries its own plank segment; zero column gap makes them one plank, and fillers complete the last row. */
 .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); column-gap: 0; row-gap: 40px; margin-top: 12px; }
@@ -116,6 +116,12 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 #playBig svg.i { fill: currentColor; transform: translateX(6%); }
 #player .round { position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); left: calc(16px + env(safe-area-inset-left, 0px)); }
 
+/* Time is up: covers everything the child can touch; only the parent's 2s hold opens it. */
+#lock { position: fixed; inset: 0; z-index: 25; background: var(--shelf); color: var(--on-shelf); display: grid; place-content: center; justify-items: center; gap: 20px; text-align: center; padding: 24px; touch-action: none; }
+#lock > svg.i { font-size: min(40vw, 40vh); color: var(--plank); }
+#lock p { margin: 0; font-size: 2rem; }
+#lock .gear { position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); right: calc(16px + env(safe-area-inset-right, 0px)); }
+.limits { display: flex; gap: 12px; flex-wrap: wrap; }
 /* Parent screen: plain operating sheet, standard controls. */
 /* Parent-only cover picker, above the parent sheet. */
 #framePick { position: fixed; inset: 0; z-index: 40; background: rgba(10, 16, 40, .85); display: grid; place-items: center;
@@ -163,7 +169,7 @@ legend { font-weight: 600; margin-bottom: 8px; }
 #status { position: sticky; top: 0; z-index: 2; font-weight: 600; background: var(--plank); color: var(--ink); border-radius: 10px; padding: 12px 14px; box-shadow: 0 4px 10px rgba(0,0,0,.18); }
 #status:empty { display: none; }
 .muted { color: #4a5272; }
-@media (prefers-reduced-motion: reduce) { .cover, #gear.holding { transition: none; } .book:active .cover, .book.pulled .cover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cover, .gear.holding { transition: none; } .book:active .cover, .book.pulled .cover { transform: none; } }
 </style>
 </head>
 <body>
@@ -178,6 +184,7 @@ legend { font-weight: 600; margin-bottom: 8px; }
   <symbol id="s-play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></symbol>
   <symbol id="s-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></symbol>
   <symbol id="s-blocks" viewBox="0 0 24 24"><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/><rect x="8" y="3" width="8" height="8" rx="1"/></symbol>
+  <symbol id="s-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
   <symbol id="s-back" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></symbol>
   <symbol id="s-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
   <symbol id="s-shelf" viewBox="0 0 24 24"><path d="M3 4v17M21 4v17M3 12h18M3 20h18"/><path d="M6 12V7h2v5M10 12V6h2v6M15 20v-5h2v5"/></symbol>
@@ -186,7 +193,7 @@ legend { font-weight: 600; margin-bottom: 8px; }
 <main id="home" class="view">
   <div class="top">
     <label class="find"><svg class="i" aria-hidden="true"><use href="#s-search"/></svg><input type="search" id="q" placeholder="제목으로 찾기" aria-label="영상 제목으로 찾기" autocomplete="off" enterkeyhint="search"></label>
-    <button id="gear" aria-label="부모 설정: 2초 동안 길게 누르세요"><svg class="i"><use href="#s-gear"/></svg></button>
+    <button id="gear" class="gear" aria-label="부모 설정: 2초 동안 길게 누르세요"><svg class="i"><use href="#s-gear"/></svg></button>
   </div>
   <div id="folders" class="shelf folders"></div>
   <div id="results" class="shelf videos" hidden></div>
@@ -216,6 +223,12 @@ legend { font-weight: 600; margin-bottom: 8px; }
   <button class="round" id="stop" aria-label="그만 보고 돌아가기"><svg class="i"><use href="#s-back"/></svg></button>
 </div>
 
+<div id="lock" hidden>
+  <svg class="i" aria-hidden="true"><use href="#s-moon"/></svg>
+  <p>오늘은 여기까지!</p>
+  <button class="gear" aria-label="부모 설정: 2초 동안 길게 누르세요"><svg class="i"><use href="#s-gear"/></svg></button>
+</div>
+
 <div id="framePick" hidden role="dialog" aria-labelledby="fpTitle">
   <div class="fp-box">
     <h2 id="fpTitle"></h2>
@@ -230,6 +243,12 @@ legend { font-weight: 600; margin-bottom: 8px; }
     <header><h2 id="adminTitle">부모 설정</h2><button class="btn primary" id="close">아이 화면으로</button></header>
     <p class="muted">여기서 만든 폴더와 넣은 영상만 아이 화면에 보여요. 영상은 이 기기 안에만 저장되고 인터넷으로 나가지 않아요.</p>
     <p id="status" role="status"></p>
+
+    <div class="card">
+      <h3>사용 시간</h3>
+      <p id="limitNow"></p>
+      <div class="limits"><button class="btn" data-min="15">15분</button><button class="btn" data-min="30">30분</button><button class="btn" data-min="60">1시간</button><button class="btn" data-min="0">제한 끄기</button></div>
+    </div>
 
     <form class="card" id="newFolder">
       <h3>새 폴더</h3>
@@ -464,6 +483,7 @@ function arrange(v) {
 }
 
 function play(v, list) {
+  if (timeUp()) return checkLimit();
   history.pushState({ v: 'player' }, '');
   const music = isAudio(v.blob, v.name);
   songs = music ? (list || [v]).filter(x => isAudio(x.blob, x.name)) : [v];
@@ -512,11 +532,11 @@ $('shield').addEventListener('pointerup', () => {
   pressAt = 0; const pv = $('pv'); wantPlaying = pv.paused; wantPlaying ? pv.play().catch(() => {}) : pv.pause();
 });
 $('shield').addEventListener('pointercancel', () => { pressAt = 0; });
-$('pv').onplay = () => { $('playBig').hidden = true; };
+$('pv').onplay = () => { $('playBig').hidden = true; $('stop').hidden = true; }; // back button only while paused
 // Chrome pauses video when the screen turns off; if nobody asked for the pause, carry on so the sound keeps going.
 let wantPlaying = false;
 const keepGoing = () => { const pv = $('pv'); if (wantPlaying && pv.paused && !pv.ended && !$('player').hidden) pv.play().catch(() => {}); };
-$('pv').onpause = () => { $('playBig').hidden = $('player').hidden || $('pv').ended || wantPlaying; if (document.hidden) setTimeout(keepGoing, 300); };
+$('pv').onpause = () => { $('stop').hidden = false; $('playBig').hidden = $('player').hidden || $('pv').ended || wantPlaying; if (document.hidden) setTimeout(keepGoing, 300); };
 document.addEventListener('visibilitychange', () => setTimeout(keepGoing, 300));
 $('toHome').onclick = () => history.back();
 addEventListener('popstate', () => {
@@ -526,14 +546,35 @@ addEventListener('popstate', () => {
 
 // ---------- parent entry: 2s long press ----------
 let hold;
-const gear = $('gear');
-gear.addEventListener('pointerdown', () => { gear.classList.add('holding'); hold = setTimeout(openAdmin, 2000); });
-['pointerup', 'pointerleave', 'pointercancel'].forEach(e => gear.addEventListener(e, () => { clearTimeout(hold); gear.classList.remove('holding'); }));
-gear.addEventListener('contextmenu', e => e.preventDefault());
-gear.addEventListener('keydown', e => { if (e.key === 'Enter' && e.repeat) openAdmin(); }); // keyboard: hold Enter
+for (const gear of document.querySelectorAll('.gear')) {
+  gear.addEventListener('pointerdown', () => { gear.classList.add('holding'); hold = setTimeout(openAdmin, 2000); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => gear.addEventListener(e, () => { clearTimeout(hold); gear.classList.remove('holding'); }));
+  gear.addEventListener('contextmenu', e => e.preventDefault());
+  gear.addEventListener('keydown', e => { if (e.key === 'Enter' && e.repeat) openAdmin(); }); // keyboard: hold Enter
+}
+
+// ---------- time limit: the end time is stored, so closing and reopening the app does not reset it ----------
+const limitEnd = () => { try { return +localStorage.getItem('limitEnd') || 0; } catch { return 0; } };
+const timeUp = () => limitEnd() > 0 && Date.now() >= limitEnd();
+function checkLimit() {
+  const up = timeUp(); $('lock').hidden = !up;
+  if (up && !$('player').hidden) history.back(); // closes the player the same way the back button does
+  if (!$('admin').hidden) showLimit();
+}
+function showLimit() {
+  const end = limitEnd(), left = Math.ceil((end - Date.now()) / 60000), at = new Date(end).toLocaleTimeString('ko', { hour: 'numeric', minute: '2-digit' });
+  $('limitNow').textContent = !end ? '제한 없이 볼 수 있어요. 시간을 고르면 그때부터 잽니다.' : timeUp() ? '시간이 끝나 아이 화면이 잠겨 있어요. 시간을 다시 고르거나 제한을 끄면 풀려요.' : `${at}까지 볼 수 있어요 (${left}분 남음). 시간이 되면 영상이 멈추고 잠겨요.`;
+}
+document.querySelectorAll('.limits button').forEach(b => b.onclick = () => {
+  const m = +b.dataset.min; try { m ? localStorage.setItem('limitEnd', Date.now() + m * 60000) : localStorage.removeItem('limitEnd'); } catch {}
+  checkLimit();
+});
+setInterval(checkLimit, 5000);
+$('pv').addEventListener('timeupdate', () => { if (timeUp()) checkLimit(); }); // keeps firing with the screen off while sound plays
+document.addEventListener('visibilitychange', checkLimit);
 
 function openAdmin() {
-  gear.classList.remove('holding'); $('admin').hidden = false; renderAdmin();
+  document.querySelectorAll('.gear').forEach(g => g.classList.remove('holding')); $('admin').hidden = false; renderAdmin(); showLimit();
   let last = null; try { last = JSON.parse(localStorage.getItem('import')); localStorage.removeItem('import'); } catch {}
   if (last) status(`지난번 "${last.folder}"에 영상 ${last.total}개를 넣다가 ${last.saved}개에서 앱이 다시 시작돼 멈췄어요. 들어간 영상은 아래에 있어요. 나머지는 10개 정도씩 나눠서 다시 골라 주세요.`);
 }
@@ -688,6 +729,7 @@ async function addVideos(f, files, input, skipped = 0) {
 }
 
 // ---------- start ----------
+checkLimit();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
   let reloaded = false; // a new version took over: show it right away, unless something is playing or being edited

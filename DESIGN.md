@@ -320,9 +320,13 @@ The full-bleed strip at the top of a folder, filled with that folder's cloth and
 - **Shape:** a 76px white circle with a 40px ink pictogram and a float shadow.
 - **Active:** scales to .94.
 - Used for every way back: the band's back button and the player's stop button.
+- The player's stop button shows only while playback is paused; a tap on the picture pauses and brings it up. The system back gesture always works.
 
 ### Gear (parent entry)
 A 52px circle of white at 12% opacity with a white gear. Held for 2s, plank yellow fills it from the bottom up (2s linear) and the gear turns ink near the end, then the parent sheet opens. Releasing early empties it.
+
+### Lock Screen (time limit)
+When the parent's time limit runs out, the player closes and the shelf blue covers everything: a large plank-yellow moon, "오늘은 여기까지!" in Headline, and a Gear in the top right corner. Only the 2s hold opens it; the end time is stored, so restarting the app keeps it locked. The parent sheet sets 15분 / 30분 / 1시간 or turns the limit off.
 
 ### Music Screen
 When a track has no picture, the player shows the folder's cloth full-screen with its foreground: a large note (stroke 1.8) and the title in Headline beneath it, centred. It takes no taps of its own; the shield still pauses and resumes.
