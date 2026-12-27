@@ -38,11 +38,17 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   await p.reload(); await p.waitForTimeout(500); r.lockAfterReload = await p.isVisible('#lock');
   r.tapBookUnderLock = await p.evaluate(() => document.elementFromPoint(300, 400)?.closest('#lock') !== null);
   const hold = async sel => { const bx = await p.locator(sel).boundingBox(); await p.mouse.move(bx.x + 20, bx.y + 20); await p.mouse.down(); await p.waitForTimeout(2200); await p.mouse.up(); };
-  await hold('#lock .gear');
+  const solve = async () => { const [a, b] = (await p.textContent('#gateQ')).match(/\d+/g); await p.fill('#gateA', String(a * b)); await p.click('#gateForm [type=submit]'); };
+  await hold('#lock .gear'); r.gateFirst = await p.isVisible('#gate') && await p.isHidden('#admin');
+  await p.screenshot({ path: path.join(shots, 'gate.png') });
+  await p.fill('#gateA', '1'); await p.click('#gateForm [type=submit]');
+  r.wrongStaysShut = await p.isVisible('#gate') && await p.isHidden('#admin') && await p.inputValue('#gateA') === '';
+  await p.click('#gateCancel'); r.cancelKeepsLock = await p.isHidden('#gate') && await p.isHidden('#admin') && await p.isVisible('#lock');
+  await hold('#lock .gear'); await solve();
   r.adminOpen = await p.isVisible('#admin'); r.upText = await p.textContent('#limitNow');
   await p.click('#limitOn'); r.onText = await p.textContent('#limitNow');
   await p.click('#close'); await p.waitForTimeout(300); r.afterOnClose = { lock: await p.isVisible('#lock'), ask: await p.isVisible('#ask') };
-  await hold('#ask .gear'); r.askGearOpensAdmin = await p.isVisible('#admin'); await p.click('#close'); await p.waitForTimeout(200);
+  await hold('#ask .gear'); await solve(); r.askGearOpensAdmin = await p.isVisible('#admin'); await p.click('#close'); await p.waitForTimeout(200);
   await p.click('.pie[data-min="15"]'); r.homeAfterPick = await p.isVisible('#folders');
   await p.evaluate(() => openAdmin()); await p.click('#limitOff'); r.offStored = await p.evaluate(() => [localStorage.getItem('limitOn'), localStorage.getItem('limitEnd')]);
   await p.screenshot({ path: path.join(shots, 'limit-admin.png') });
@@ -51,7 +57,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   const want = { playing: { paused: false, stopHidden: true }, afterTap: { paused: true, stopHidden: false }, resumedStopHidden: true,
     wake: { askShown: true, playerHidden: true }, after45: { askHidden: true, mins: 45 }, wakeWithTimeLeft: { askHidden: true, stillPlaying: true, sameEnd: true },
     backs: 1, wakeWhileLockedStaysLocked: true, whenUp: { backOnceToFolder: true, playerHidden: true, lockShown: true, paused: true }, lockAfterReload: true, tapBookUnderLock: true,
-    adminOpen: true, afterOnClose: { lock: false, ask: true }, askGearOpensAdmin: true, homeAfterPick: true, offStored: [null, null], offNoAsk: true };
+    gateFirst: true, wrongStaysShut: true, cancelKeepsLock: true, adminOpen: true, afterOnClose: { lock: false, ask: true }, askGearOpensAdmin: true, homeAfterPick: true, offStored: [null, null], offNoAsk: true };
   const bad = Object.keys(want).filter(k => JSON.stringify(r[k]) !== JSON.stringify(want[k])).map(k => `${k}: got ${JSON.stringify(r[k])}`);
   if (errs.length || bad.length) { console.error('FAIL', [...bad, ...errs].join('\n')); process.exit(1); }
   console.log('PASS limit.js');

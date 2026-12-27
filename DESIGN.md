@@ -323,10 +323,13 @@ The full-bleed strip at the top of a folder, filled with that folder's cloth and
 - The player's stop button shows only while playback is paused; a tap on the picture pauses and brings it up. The system back gesture always works.
 
 ### Gear (parent entry)
-A 52px circle of white at 12% opacity with a white gear. Held for 2s, plank yellow fills it from the bottom up (2s linear) and the gear turns ink near the end, then the parent sheet opens. Releasing early empties it.
+A 52px circle of white at 12% opacity with a white gear. Held for 2s, plank yellow fills it from the bottom up (2s linear) and the gear turns ink near the end, then the parent check opens. Releasing early empties it.
+
+### Parent Check
+A white box at the top of a dimmed screen (the cover picker's box, max 420px) with a new multiplication each time (6–9 × 3–9), one number field, 확인 and 취소. The right answer opens the parent sheet; a wrong one brings a new problem.
 
 ### Lock Screen (time limit)
-When the parent's time limit runs out, the player closes and the shelf blue covers everything: a large plank-yellow moon, "오늘은 여기까지!" in Headline, and a Gear in the top right corner. Only the 2s hold opens it; the end time is stored, so restarting the app keeps it locked. The parent sheet turns the limit on (which also unlocks and asks again) or off.
+When the parent's time limit runs out, the player closes and the shelf blue covers everything: a large plank-yellow moon, "오늘은 여기까지!" in Headline, and a Gear in the top right corner. Only the 2s hold and the Parent Check open it; the end time is stored, so restarting the app keeps it locked. The parent sheet turns the limit on (which also unlocks and asks again) or off.
 
 ### Time Picker (screen on)
 With the limit on and no time chosen yet (first time, or after the parent unlocks with 켜기), the shelf blue covers everything with four white cards: a pie filled plank yellow by a quarter, half, three quarters or whole, over "15분 / 30분 / 45분 / 60분". A tap starts that much time and shows the shelf. Turning the screen off and on keeps counting the time left; a lock that already ran out stays a lock.

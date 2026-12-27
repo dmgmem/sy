@@ -33,7 +33,7 @@ A closed, offline video shelf that the parent fills from the tablet's own files.
 
 - Parent creates folders (categories) and puts videos in them; the child opens a folder, sees each video's picture and title, and taps to play.
 - The child cannot read: folders and videos must be recognisable by colour and picture alone. Titles are a helper, not the way in.
-- Must keep: parent screen opens only after a 2-second long press on the settings button; works fully offline after first install; when a video ends the app returns to the list (no autoplay of the next one); works in both landscape and portrait.
+- Must keep: parent screen opens only after a 2-second long press on the settings button and a correct multiplication answer; works fully offline after first install; when a video ends the app returns to the list (no autoplay of the next one); works in both landscape and portrait.
 - No links or controls that lead out of the app.
 - Video storage is per device and is lost if the browser's site data is cleared.
 

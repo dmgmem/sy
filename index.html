@@ -116,7 +116,7 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 #playBig svg.i { fill: currentColor; transform: translateX(6%); }
 #player .round { position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); left: calc(16px + env(safe-area-inset-left, 0px)); }
 
-/* Time is up: covers everything the child can touch; only the parent's 2s hold opens it. */
+/* Time is up: covers everything the child can touch; only the parent's 2s hold and multiplication open it. */
 #lock { position: fixed; inset: 0; z-index: 25; background: var(--shelf); color: var(--on-shelf); display: grid; place-content: center; justify-items: center; gap: 20px; text-align: center; padding: 24px; touch-action: none; }
 #lock > svg.i { font-size: min(40vw, 40vh); color: var(--plank); }
 #lock p { margin: 0; font-size: 2rem; }
@@ -130,13 +130,16 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 .pie i { width: 100%; max-width: 110px; aspect-ratio: 1; border-radius: 50%; border: 4px solid var(--ink); background: conic-gradient(var(--plank) calc(var(--p) * 1%), #fff 0); }
 .pie:active { transform: scale(.94); }
 /* Parent screen: plain operating sheet, standard controls. */
-/* Parent-only cover picker, above the parent sheet. */
-#framePick { position: fixed; inset: 0; z-index: 40; background: rgba(10, 16, 40, .85); display: grid; place-items: center;
+/* Parent-only cover picker, above the parent sheet; the multiplication gate uses the same box. */
+#framePick, #gate { position: fixed; inset: 0; z-index: 40; background: rgba(10, 16, 40, .85); display: grid; place-items: center;
   padding: calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 .fp-box { width: min(100%, 900px); background: #fff; color: var(--ink); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; font-family: var(--ui); }
 .fp-box h2 { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
 #fpv { width: 100%; max-height: 60vh; background: #000; border-radius: 8px; }
-#fpMsg { margin: 0; line-height: 1.5; }
+#gate { place-items: start center; } /* top of the screen, so the keyboard does not cover it */
+#gate .fp-box { max-width: 420px; }
+#gateQ { font-size: 2rem; font-weight: 600; }
+#fpMsg, #gateMsg { margin: 0; line-height: 1.5; }
 .fp-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 #admin { position: fixed; inset: 0; z-index: 30; overflow-y: auto; background: var(--sheet); color: var(--ink); font-family: var(--ui); font-size: 16px; user-select: text; -webkit-user-select: text;
@@ -244,6 +247,16 @@ legend { font-weight: 600; margin-bottom: 8px; }
   <svg class="i" aria-hidden="true"><use href="#s-moon"/></svg>
   <p>오늘은 여기까지!</p>
   <button class="gear" aria-label="부모 설정: 2초 동안 길게 누르세요"><svg class="i"><use href="#s-gear"/></svg></button>
+</div>
+
+<div id="gate" hidden role="dialog" aria-labelledby="gateTitle">
+  <form class="fp-box" id="gateForm">
+    <h2 id="gateTitle">부모님 확인</h2>
+    <label id="gateQ" for="gateA"></label>
+    <input type="text" id="gateA" inputmode="numeric" maxlength="3" autocomplete="off" required>
+    <p id="gateMsg" role="status"></p>
+    <div class="fp-actions"><button class="btn primary" type="submit">확인</button><button class="btn" type="button" id="gateCancel">취소</button></div>
+  </form>
 </div>
 
 <div id="framePick" hidden role="dialog" aria-labelledby="fpTitle">
@@ -564,13 +577,24 @@ addEventListener('popstate', () => {
   if (current) showHome();
 });
 
-// ---------- parent entry: 2s long press ----------
-let hold;
+// ---------- parent entry: 2s long press, then a multiplication ----------
+let hold, answer;
+function askGate(msg = '') {
+  const a = 6 + Math.floor(Math.random() * 4), b = 3 + Math.floor(Math.random() * 7);
+  answer = a * b; $('gateQ').textContent = `${a} × ${b} = ?`; $('gateMsg').textContent = msg; $('gateA').value = '';
+  document.querySelectorAll('.gear').forEach(g => g.classList.remove('holding')); $('gate').hidden = false; $('gateA').focus();
+}
+$('gateForm').onsubmit = e => {
+  e.preventDefault();
+  if (+$('gateA').value !== answer) return askGate('답이 달라요. 새 문제를 풀어 주세요.');
+  $('gateA').blur(); $('gate').hidden = true; openAdmin();
+};
+$('gateCancel').onclick = () => { $('gate').hidden = true; };
 for (const gear of document.querySelectorAll('.gear')) {
-  gear.addEventListener('pointerdown', () => { gear.classList.add('holding'); hold = setTimeout(openAdmin, 2000); });
+  gear.addEventListener('pointerdown', () => { gear.classList.add('holding'); hold = setTimeout(askGate, 2000); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => gear.addEventListener(e, () => { clearTimeout(hold); gear.classList.remove('holding'); }));
   gear.addEventListener('contextmenu', e => e.preventDefault());
-  gear.addEventListener('keydown', e => { if (e.key === 'Enter' && e.repeat) openAdmin(); }); // keyboard: hold Enter
+  gear.addEventListener('keydown', e => { if (e.key === 'Enter' && e.repeat) { e.preventDefault(); askGate(); } }); // keyboard: hold Enter
 }
 
 // ---------- time limit ----------
