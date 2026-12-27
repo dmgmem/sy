@@ -427,6 +427,7 @@ let urls = [], current = null;
 const keep = blob => { const u = URL.createObjectURL(blob); urls.push(u); return u; };
 const clearUrls = () => { urls.forEach(u => URL.revokeObjectURL(u)); urls = []; };
 
+const TAP_MOVE = 8, TAP_MS = 700; // px, ms: raise them if real taps on the tablet get ignored
 function bookButton(name, color, inner, onTap) {
   const b = document.createElement('button'); b.className = 'book'; b.setAttribute('aria-label', name);
   const cover = document.createElement('span'); cover.className = 'cover'; paint(cover, color);
@@ -434,7 +435,12 @@ function bookButton(name, color, inner, onTap) {
   const ledge = document.createElement('span'); ledge.className = 'ledge';
   const label = document.createElement('span'); label.className = 'label'; label.textContent = name;
   b.append(cover, ledge, label);
-  b.onclick = () => { b.classList.add('pulled'); setTimeout(() => { b.classList.remove('pulled'); onTap(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220); };
+  // A drag the child starts but cuts short still reaches us as a click: open only on a quick press that stays put.
+  let press = null, slipped = false;
+  b.onpointerdown = e => { press = e; slipped = false; };
+  b.onpointerup = e => { slipped = !!press && (Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) > TAP_MOVE || e.timeStamp - press.timeStamp > TAP_MS); };
+  b.onclick = e => { if (e.detail && slipped) return; // detail 0: keyboard
+    b.classList.add('pulled'); setTimeout(() => { b.classList.remove('pulled'); onTap(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220); };
   return b;
 }
 

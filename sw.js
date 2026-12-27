@@ -1,5 +1,5 @@
 // Bump the version when files change; the page reloads itself once the new worker takes over.
-const CACHE = 'kids-v24';
+const CACHE = 'kids-v25';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './fonts/jua.woff2'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));

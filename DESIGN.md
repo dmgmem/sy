@@ -308,7 +308,7 @@ Covers are bound books: nearly square corners on the spine side, slightly rounde
 ## Components
 
 ### Book (cover, plank, label)
-The signature component. A button with no chrome of its own: a cover in the folder cloth (spine plus face holding a pictogram or the video's cover picture, cropped to fill), a plank (one 37px box painting a 16px face, a 7px ochre edge and a 14px fading shadow), and the title in white beneath. Pressing pulls the book off the shelf (see Elevation).
+The signature component. A button with no chrome of its own: a cover in the folder cloth (spine plus face holding a pictogram or the video's cover picture, cropped to fill), a plank (one 37px box painting a 16px face, a 7px ochre edge and a 14px fading shadow), and the title in white beneath. Pressing pulls the book off the shelf (see Elevation). It opens only on a quick press that stays put: moving over 8px or holding over 0.7s counts as a drag attempt and does nothing.
 
 ### Search Field
 A white pill (999px) at least 52px tall with 18px side padding, a 24px search glass and the input in Search type, ink on white with placeholder ink. It is the only text entry on the child's side. Focus draws the 4px plank ring around the whole pill, not the input. Results appear as video books on the shelf; no match shows the empty message.
