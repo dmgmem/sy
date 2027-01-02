@@ -122,12 +122,14 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 #lock p { margin: 0; font-size: 2rem; }
 #lock .gear, #ask .gear { position: absolute; top: calc(16px + env(safe-area-inset-top, 0px)); right: calc(16px + env(safe-area-inset-right, 0px)); }
 .limits { display: flex; gap: 12px; flex-wrap: wrap; }
-/* Screen on: pick how long to watch. The pie shows the amount, so a child who cannot read sees "more" or "less". */
-#ask { position: fixed; inset: 0; z-index: 25; background: var(--shelf); color: var(--on-shelf); display: grid; place-content: center; gap: 32px; padding: 24px; touch-action: manipulation; }
-#ask .row { display: grid; grid-template-columns: repeat(4, minmax(0, 170px)); gap: 24px; }
-@media (max-width: 600px) { #ask .row { grid-template-columns: repeat(2, minmax(0, 150px)); } }
+/* Screen on: pick how long or how many to watch. Pies and little books show the amount, so a child who cannot read sees "more" or "less". */
+#ask { position: fixed; inset: 0; z-index: 25; background: var(--shelf); color: var(--on-shelf); display: grid; place-content: safe center; gap: clamp(12px, 3vh, 32px); padding: 24px; overflow-y: auto; touch-action: manipulation; }
+#ask .row { display: grid; grid-template-columns: repeat(4, min(170px, 17vw)); gap: 24px; }
 .pie { border: 0; border-radius: 24px; background: #fff; color: var(--ink); padding: 18px 12px; display: grid; justify-items: center; gap: 12px; font-size: 1.6rem; box-shadow: 0 6px 12px rgba(0,0,0,.3); }
-.pie i { width: 100%; max-width: 110px; aspect-ratio: 1; border-radius: 50%; border: 4px solid var(--ink); background: conic-gradient(var(--plank) calc(var(--p) * 1%), #fff 0); }
+.pie i { width: min(100%, 110px, 20vh); aspect-ratio: 1; border-radius: 50%; border: 4px solid var(--ink); background: conic-gradient(var(--plank) calc(var(--p) * 1%), #fff 0); }
+.pie .books { border: 0; border-radius: 0; background: none; display: flex; flex-wrap: wrap; place-content: center; gap: 8%; }
+.books b { width: 26%; aspect-ratio: 3 / 4; background: var(--plank); border: 3px solid var(--ink); border-left-width: 7px; border-radius: 2px 4px 4px 2px; }
+@media (max-width: 600px) { #ask .row { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; } .pie { padding: 12px 6px; border-radius: 16px; font-size: 1.2rem; } .books b { border-width: 2px 2px 2px 4px; } }
 .pie:active { transform: scale(.94); }
 /* Parent screen: plain operating sheet, standard controls. */
 /* Parent-only cover picker, above the parent sheet; the multiplication gate uses the same box. */
@@ -240,6 +242,12 @@ legend { font-weight: 600; margin-bottom: 8px; }
     <button class="pie" data-min="45" style="--p:75"><i></i>45분</button>
     <button class="pie" data-min="60" style="--p:100"><i></i>60분</button>
   </div>
+  <div class="row">
+    <button class="pie" data-count="1" aria-label="영상 1개"><i class="books"><b></b></i>1개</button>
+    <button class="pie" data-count="2" aria-label="영상 2개"><i class="books"><b></b><b></b></i>2개</button>
+    <button class="pie" data-count="3" aria-label="영상 3개"><i class="books"><b></b><b></b><b></b></i>3개</button>
+    <button class="pie" data-count="5" aria-label="영상 5개"><i class="books"><b></b><b></b><b></b><b></b><b></b></i>5개</button>
+  </div>
   <button class="gear" aria-label="부모 설정: 2초 동안 길게 누르세요"><svg class="i"><use href="#s-gear"/></svg></button>
 </div>
 
@@ -275,9 +283,9 @@ legend { font-weight: 600; margin-bottom: 8px; }
     <p id="status" role="status"></p>
 
     <div class="card">
-      <h3>사용 시간</h3>
+      <h3>시청 제한</h3>
       <p id="limitNow"></p>
-      <div class="limits"><button class="btn" id="limitOn">켜기 (시간 다시 고르기)</button><button class="btn" id="limitOff">제한 끄기</button></div>
+      <div class="limits"><button class="btn" id="limitOn">켜기 (시간·개수 다시 고르기)</button><button class="btn" id="limitOff">제한 끄기</button></div>
     </div>
 
     <form class="card" id="newFolder">
@@ -519,7 +527,7 @@ function arrange(v) {
 }
 
 function play(v, list) {
-  if (timeUp()) return checkLimit();
+  if (limitUp()) return checkLimit();
   history.pushState({ v: 'player' }, '');
   const music = isAudio(v.blob, v.name);
   songs = music ? (list || [v]).filter(x => isAudio(x.blob, x.name)) : [v];
@@ -530,7 +538,7 @@ function play(v, list) {
 
 function loadTrack(v) {
   const pv = $('pv'); if (trackUrl) URL.revokeObjectURL(trackUrl);
-  trackUrl = URL.createObjectURL(v.blob); pv.src = trackUrl; wantPlaying = true;
+  trackUrl = URL.createObjectURL(v.blob); pv.src = trackUrl; wantPlaying = true; counted = false;
   const music = isAudio(v.blob, v.name); $('audioArt').hidden = !music; $('modes').hidden = !music || songs.length < 2;
   if (music) { $('audioTitle').textContent = v.name; showMode();
     $('audioImg').hidden = !v.thumb; $('audioNote').style.display = v.thumb ? 'none' : ''; if (v.thumb) $('audioImg').src = keep(v.thumb);
@@ -545,7 +553,7 @@ function loadTrack(v) {
     try { navigator.mediaSession.setActionHandler('nexttrack', many ? () => step(1) : null); navigator.mediaSession.setActionHandler('previoustrack', many ? () => step(-1) : null); } catch {}
   }
 }
-function step(d) { if (qi + d < 0 || qi + d >= queue.length) return false; qi += d; loadTrack(queue[qi]); return true; }
+function step(d) { if (countLeft() === 0 || qi + d < 0 || qi + d >= queue.length) return false; qi += d; loadTrack(queue[qi]); return true; }
 
 function showMode() { const m = getMode(); $('mOrder').setAttribute('aria-pressed', m === 'order'); $('mShuffle').setAttribute('aria-pressed', m === 'shuffle'); }
 function setMode(m) { try { localStorage.setItem('musicMode', m); } catch {} arrange(queue[qi]); showMode(); } // keeps the current song, reorders what comes next
@@ -556,13 +564,14 @@ function closePlayer() {
   const pv = $('pv'); pv.pause(); pv.removeAttribute('src'); pv.load(); $('player').hidden = true;
   if (trackUrl) { URL.revokeObjectURL(trackUrl); trackUrl = null; } queue = []; songs = [];
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  checkLimit(); // the last video of a count limit locks here, once it is over
 }
 // Every way back (button, video end, system back) goes through history, so the steps always match.
 // Once per close: a second call before popstate arrives (double tap, the timeupdate that pause fires) would go back a screen too far.
 let leaving = false;
 const leavePlayer = () => { if (!leaving) { leaving = true; history.back(); } };
 $('stop').onclick = leavePlayer;
-$('pv').onended = () => { if (!step(1)) leavePlayer(); };
+$('pv').onended = () => { countOne(); if (!step(1)) leavePlayer(); };
 $('player').addEventListener('contextmenu', e => e.preventDefault());
 let pressAt = 0;
 $('shield').addEventListener('pointerdown', e => { e.preventDefault(); pressAt = Date.now(); });
@@ -604,28 +613,37 @@ for (const gear of document.querySelectorAll('.gear')) {
 }
 
 // ---------- time limit ----------
-// limitOn: ask how long when no time is set. limitEnd: when the chosen time runs out (stored, so restarting keeps the lock).
+// limitOn: ask how much when nothing is chosen. Chosen is one of: limitEnd, when the time runs out; limitLeft, how many videos are left.
+// Both are stored, so restarting keeps the lock.
 const store = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} };
 const limitOn = () => { try { return !!localStorage.getItem('limitOn'); } catch { return false; } };
 const limitEnd = () => { try { return +localStorage.getItem('limitEnd') || 0; } catch { return 0; } };
 const timeUp = () => limitEnd() > 0 && Date.now() >= limitEnd();
+const countLeft = () => { try { const n = localStorage.getItem('limitLeft'); return n === null ? null : +n; } catch { return null; } };
+const limitUp = () => timeUp() || (countLeft() === 0 && $('player').hidden); // the last video plays to its end
+// A video counts once it has played this long or ended, so a book opened by mistake costs nothing.
+const COUNT_AFTER = 30; // seconds
+let counted = false;
+function countOne() { if (counted) return; counted = true; const n = countLeft(); if (n) store('limitLeft', String(n - 1)); }
+function choose(end, count) { store('limitEnd', end); store('limitLeft', count); checkLimit(); }
 function checkLimit() {
-  const up = timeUp(), ask = limitOn() && !limitEnd();
+  const up = limitUp(), ask = limitOn() && !limitEnd() && countLeft() === null;
   $('lock').hidden = !up; $('ask').hidden = up || !ask;
   if ((up || ask) && !$('player').hidden) { wantPlaying = false; $('pv').pause(); leavePlayer(); }
   if (!$('admin').hidden) showLimit();
 }
 function showLimit() {
   const end = limitEnd(), left = Math.ceil((end - Date.now()) / 60000), at = new Date(end).toLocaleTimeString('ko', { hour: 'numeric', minute: '2-digit' });
-  $('limitNow').textContent = !limitOn() ? '제한 없이 볼 수 있어요. 켜면 15·30·45·60분 중에서 고르는 화면이 나오고, 고른 시간은 화면을 껐다 켜도 이어서 줄어들어요.'
-    : timeUp() ? '시간이 끝나 아이 화면이 잠겨 있어요. "켜기"를 누르면 시간을 다시 고를 수 있고, "제한 끄기"를 누르면 제한 없이 풀려요.'
-    : end ? `${at}까지 볼 수 있어요 (${left}분 남음). 시간이 되면 영상이 멈추고 잠겨요.` : '아이 화면으로 돌아가면 시간을 고르는 화면이 나와요.';
+  $('limitNow').textContent = !limitOn() ? '제한 없이 볼 수 있어요. 켜면 시간(15·30·45·60분)이나 영상 개수(1·2·3·5개) 중 하나를 고르는 화면이 나와요. 고른 제한은 화면을 껐다 켜도 이어져요.'
+    : limitUp() ? '정한 만큼 다 봐서 아이 화면이 잠겨 있어요. "켜기"를 누르면 다시 고를 수 있고, "제한 끄기"를 누르면 제한 없이 풀려요.'
+    : end ? `${at}까지 볼 수 있어요 (${left}분 남음). 시간이 되면 영상이 멈추고 잠겨요.`
+    : countLeft() ? `영상 ${countLeft()}개를 더 볼 수 있어요. ${COUNT_AFTER}초 넘게 보면 1개로 세고, 마지막 영상이 끝나면 잠겨요.` : '아이 화면으로 돌아가면 시간이나 개수를 고르는 화면이 나와요.';
 }
-$('limitOn').onclick = () => { store('limitOn', '1'); store('limitEnd'); checkLimit(); };
-$('limitOff').onclick = () => { store('limitOn'); store('limitEnd'); checkLimit(); };
-document.querySelectorAll('.pie').forEach(b => b.onclick = () => { store('limitEnd', Date.now() + b.dataset.min * 60000); checkLimit(); });
+$('limitOn').onclick = () => { store('limitOn', '1'); choose(); };
+$('limitOff').onclick = () => { store('limitOn'); choose(); };
+document.querySelectorAll('.pie').forEach(b => b.onclick = () => b.dataset.min ? choose(Date.now() + b.dataset.min * 60000) : choose(null, b.dataset.count));
 setInterval(checkLimit, 5000);
-$('pv').addEventListener('timeupdate', () => { if (timeUp()) checkLimit(); }); // keeps firing with the screen off while sound plays
+$('pv').addEventListener('timeupdate', () => { if ($('pv').currentTime >= COUNT_AFTER) countOne(); if (timeUp()) checkLimit(); }); // keeps firing with the screen off while sound plays
 document.addEventListener('visibilitychange', checkLimit); // screen on: time left carries on, no time yet asks, time up stays locked
 
 function openAdmin() {
