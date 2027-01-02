@@ -328,11 +328,11 @@ A 52px circle of white at 12% opacity with a white gear. Held for 2s, plank yell
 ### Parent Check
 A white box at the top of a dimmed screen (the cover picker's box, max 420px) with a new multiplication each time (6–9 × 3–9), one number field, 확인 and 취소. The right answer opens the parent sheet; a wrong one brings a new problem.
 
-### Lock Screen (time limit)
-When the parent's time limit runs out, the player closes and the shelf blue covers everything: a large plank-yellow moon, "오늘은 여기까지!" in Headline, and a Gear in the top right corner. Only the 2s hold and the Parent Check open it; the end time is stored, so restarting the app keeps it locked. The parent sheet turns the limit on (which also unlocks and asks again) or off.
+### Lock Screen (time or count limit)
+When the chosen time runs out the player closes at once; with a count, the last video plays to its end first. Then the shelf blue covers everything: a large plank-yellow moon, "오늘은 여기까지!" in Headline, and a Gear in the top right corner. Only the 2s hold and the Parent Check open it; the end time or the videos left are stored, so restarting the app keeps it locked. The parent sheet turns the limit on (which also unlocks and asks again) or off.
 
-### Time Picker (screen on)
-With the limit on and no time chosen yet (first time, or after the parent unlocks with 켜기), the shelf blue covers everything with four white cards: a pie filled plank yellow by a quarter, half, three quarters or whole, over "15분 / 30분 / 45분 / 60분". A tap starts that much time and shows the shelf. Turning the screen off and on keeps counting the time left; a lock that already ran out stays a lock.
+### Limit Picker (screen on)
+With the limit on and nothing chosen yet (first time, or after the parent unlocks with 켜기), the shelf blue covers everything with two rows of four white cards. Time: a pie filled plank yellow by a quarter, half, three quarters or whole, over "15분 / 30분 / 45분 / 60분". Count: one, two, three or five little plank-yellow books over "1개 / 2개 / 3개 / 5개". One tap picks either a time or a count and shows the shelf. A video or song counts once it has played 30 seconds or ended; watching it again counts again. Turning the screen off and on keeps the time or count left; a lock that already ran out stays a lock.
 
 ### Music Screen
 When a track has no picture, the player shows the folder's cloth full-screen with its foreground: a large note (stroke 1.8) and the title in Headline beneath it, centred. It takes no taps of its own; the shield still pauses and resumes.
