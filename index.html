@@ -170,7 +170,7 @@ legend { font-weight: 600; margin-bottom: 8px; }
 .fhead .chip { width: 44px; height: 44px; flex: none; border: 0; border-radius: 8px; background: var(--cloth); color: var(--cloth-fg); display: grid; place-items: center; font-size: 26px; }
 .btn.toggle { font-weight: 600; }
 .fhead input { flex: 1 1 160px; }
-.vrow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.vrow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .vrow img, .vrow .noimg { width: 80px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; flex: none; background: var(--line); }
 .vrow input { flex: 1 1 calc(100% - 92px); } /* title beside the picture, controls on the next line */
 .vrow select { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-height: 44px; flex: 1; }
@@ -663,13 +663,14 @@ async function renderAdmin() {
   for (const f of fs) {
     const card = document.createElement('section'); card.className = 'card';
     const vs = await videosIn(f.id);
-    card.innerHTML = `<div class="fhead"><button class="chip" aria-label="영상 목록 열고 닫기">${icon(f.sym)}</button><input type="text" maxlength="20" aria-label="폴더 이름"><button class="btn toggle"></button><label class="btn primary">갤러리에서 추가<input type="file" accept="video/*" multiple hidden></label><label class="btn">내 파일에서 추가 (원래 이름)<input type="file" multiple hidden data-any></label><button class="btn danger">폴더 삭제</button></div>`;
+    card.innerHTML = `<div class="fhead"><button class="chip" aria-label="영상 목록 열고 닫기">${icon(f.sym)}</button><input type="text" maxlength="20" aria-label="폴더 이름"><button class="btn toggle"></button><label class="btn primary">갤러리에서 추가<input type="file" accept="video/*" multiple hidden></label><label class="btn">내 파일에서 추가 (원래 이름)<input type="file" multiple hidden data-any></label><label class="btn">사진 폴더로 표지 넣기<input type="file" webkitdirectory multiple hidden data-covers></label><button class="btn danger">폴더 삭제</button></div>`;
     paint(card.querySelector('.chip'), f.color);
     const nameIn = card.querySelector('input[type=text]'); nameIn.value = f.name;
     nameIn.onchange = async () => { const n = nameIn.value.trim(); if (!n) { nameIn.value = f.name; return; }
       await tx('folders', 'readwrite', t => req(t.objectStore('folders').put({ ...f, name: n }))); f.name = n; status('폴더 이름을 바꿨어요.'); };
     // No accept filter on the second picker: Android then opens the file browser, which keeps real file names; non-videos are skipped here.
-    card.querySelectorAll('input[type=file]').forEach(inp => inp.onchange = e => {
+    card.querySelector('[data-covers]').onchange = async e => { await coversFromFolder(f, [...e.target.files]); e.target.value = ''; };
+    card.querySelectorAll('input[type=file]:not([data-covers])').forEach(inp => inp.onchange = e => {
       const all = [...e.target.files], vids = all.filter(x => x.type.startsWith('video/') || /\.(mp4|m4v|mov|webm|mkv|3gp|avi)$/i.test(x.name) || isAudio(x, x.name));
       addVideos(f, vids, e.target, all.length - vids.length);
     });
@@ -753,6 +754,27 @@ function videoRow(v, f, fs) {
 function titleFor(file, n) {
   const base = (file.name || '').replace(/\.[^.]+$/, '').trim();
   return !base || /^[\d\s:_-]+$/.test(base) || /^(video|media|document)[:_-]?\d+$/i.test(base) ? `영상 ${n}` : base;
+}
+
+// Give each video the picture that shares its name: its title first, else the name its file came with.
+// Browsers that cannot pick a folder ignore webkitdirectory and let the parent pick several files instead.
+async function coversFromFolder(f, files) {
+  const stem = s => norm(s.replace(/\.[^.]+$/, '')), pics = new Map();
+  for (const x of files) if (/\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(x.name) && !pics.has(stem(x.name))) pics.set(stem(x.name), x);
+  if (!pics.size) return status('고른 폴더에 사진이 없어요. 사진이 든 폴더를 골라 주세요.');
+  const vs = await videosIn(f.id), failed = []; let ok = 0;
+  for (const [i, v] of vs.entries()) {
+    const pic = pics.get(norm(v.name)) || pics.get(stem(v.blob.name || '')); if (!pic) continue;
+    status(`표지를 넣는 중… ${i + 1}/${vs.length}`);
+    try {
+      const thumb = await coverFromImage(pic); if (!thumb) throw 0;
+      await tx('videos', 'readwrite', t => req(t.objectStore('videos').put({ ...v, thumb }))); ok++;
+    } catch { failed.push(pic.name); }
+  }
+  const none = vs.length - ok - failed.length;
+  status(`"${f.name}"의 표지 ${ok}개를 넣었어요.` + (none ? ` ${none}개는 이름이 같은 사진이 없어 그대로 두었어요.` : '')
+    + (failed.length ? ` 넣지 못한 사진 ${failed.length}개: ${failed.slice(0, 5).join(', ')}` : ''));
+  openFolders.add(f.id); renderAdmin(); // show the new covers
 }
 
 async function addVideos(f, files, input, skipped = 0) {
