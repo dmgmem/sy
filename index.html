@@ -170,11 +170,10 @@ legend { font-weight: 600; margin-bottom: 8px; }
 .fhead .chip { width: 44px; height: 44px; flex: none; border: 0; border-radius: 8px; background: var(--cloth); color: var(--cloth-fg); display: grid; place-items: center; font-size: 26px; }
 .btn.toggle { font-weight: 600; }
 .fhead input { flex: 1 1 160px; }
-.vrow { display: flex; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.vrow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .vrow img, .vrow .noimg { width: 80px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; flex: none; background: var(--line); }
-.vrow input { flex: 1; }
-.vrow select { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-height: 44px; max-width: 34%; }
-@media (max-width: 599px) { .vrow { flex-wrap: wrap; } .vrow input { flex: 1 1 calc(100% - 92px); } .vrow select { max-width: none; flex: 1; } }
+.vrow input { flex: 1 1 calc(100% - 92px); } /* title beside the picture, controls on the next line */
+.vrow select { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-height: 44px; flex: 1; }
 /* Stays in view while the parent scrolls to a folder far down the sheet. */
 #status { position: sticky; top: 0; z-index: 2; font-weight: 600; background: var(--plank); color: var(--ink); border-radius: 10px; padding: 12px 14px; box-shadow: 0 4px 10px rgba(0,0,0,.18); }
 #status:empty { display: none; }
@@ -734,19 +733,17 @@ function videoRow(v, f, fs) {
         await tx('videos', 'readwrite', t => req(t.objectStore('videos').put({ ...v, folderId: to.id }))); status(`"${v.name}"을(를) "${to.name}"(으)로 옮겼어요.`); renderAdmin(); };
       vin.after(move);
       const saveCover = async (blob, msg) => { await tx('videos', 'readwrite', t => req(t.objectStore('videos').put({ ...v, thumb: blob }))); v.thumb = blob; status(msg); renderAdmin(); };
-      if (!isAudio(v.blob, v.name)) { // the parent picks the cover frame themselves
+      const photo = document.createElement('label'); photo.className = 'btn'; photo.innerHTML = '사진으로 표지<input type="file" accept="image/*" hidden>';
+      photo.querySelector('input').onchange = async e => { const f0 = e.target.files[0]; e.target.value = ''; if (!f0) return;
+        const c = await coverFromImage(f0); c ? saveCover(c, `"${v.name}"의 표지를 바꿨어요.`) : status('이 사진은 열 수 없어요. 다른 사진을 골라 주세요.'); };
+      move.after(photo);
+      if (!isAudio(v.blob, v.name)) { // or a frame from the video itself
         const pick = document.createElement('button'); pick.className = 'btn'; pick.textContent = '장면 고르기';
         pick.onclick = () => pickFrame(v); move.after(pick);
-      } else { // music: album art inside the file, or any photo the parent chooses
-        const photo = document.createElement('label'); photo.className = 'btn'; photo.innerHTML = '사진으로 표지<input type="file" accept="image/*" hidden>';
-        photo.querySelector('input').onchange = async e => { const f0 = e.target.files[0]; e.target.value = ''; if (!f0) return;
-          const c = await coverFromImage(f0); c ? saveCover(c, `"${v.name}"의 표지를 바꿨어요.`) : status('이 사진은 열 수 없어요. 다른 사진을 골라 주세요.'); };
-        move.after(photo);
-        if (!v.thumb) {
-          const find = document.createElement('button'); find.className = 'btn'; find.textContent = '표지 찾기';
-          find.onclick = async () => { const c = await musicCover(v.blob); c ? saveCover(c, `"${v.name}" 파일 속 앨범 사진을 표지로 넣었어요.`) : status(`"${v.name}" 파일에는 앨범 사진이 없어요. "사진으로 표지"로 골라 주세요.`); };
-          move.after(find);
-        }
+      } else if (!v.thumb) { // or the album art inside the music file
+        const find = document.createElement('button'); find.className = 'btn'; find.textContent = '표지 찾기';
+        find.onclick = async () => { const c = await musicCover(v.blob); c ? saveCover(c, `"${v.name}" 파일 속 앨범 사진을 표지로 넣었어요.`) : status(`"${v.name}" 파일에는 앨범 사진이 없어요. "사진으로 표지"로 골라 주세요.`); };
+        move.after(find);
       }
       twoStep(row.querySelector('.btn.danger'), '삭제', async () => { await tx('videos', 'readwrite', t => req(t.objectStore('videos').delete(v.id))); status(`"${v.name}"을(를) 지웠어요.`); renderAdmin(); });
       return row;

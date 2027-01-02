@@ -354,7 +354,7 @@ A 140px circle of white at 92% opacity with a filled ink play triangle, shown ce
 - **Focus:** border and a 2px outline turn cobalt.
 
 ### Cards
-White, 1px mist line, 14px radius, 16px padding, 14px internal gap. One card per folder: a header row (cloth chip, name field, add-video and delete buttons), then one row per video (80px 4:3 thumbnail, title field, move-to select, delete), divided by mist lines.
+White, 1px mist line, 14px radius, 16px padding, 14px internal gap. One card per folder: a header row (cloth chip, name field, add-video and delete buttons), then one row per video (80px 4:3 thumbnail and title field; below them move-to select, cover buttons (장면 고르기 or 표지 찾기, 사진으로 표지) and delete), divided by mist lines.
 
 ### Folder Chip and Toggle
 The card header's chip is a 44px, 8px-radius square in the folder's cloth with its 26px pictogram; it is a button that opens and closes that folder's video list. Beside the name field, a secondary button in Label weight does the same and carries `aria-expanded`.
