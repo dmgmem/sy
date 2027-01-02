@@ -303,7 +303,7 @@ Depth is physical and soft: books rest on planks, planks cast a shadow onto the 
 
 ## Shapes
 
-Covers are bound books: nearly square corners on the spine side, slightly rounder on the fore-edge (3px 6px 6px 3px), with a spine of about 13% width (max 30px). Folder covers add an inset frame: a 2px hairline in the cover's foreground at 28% opacity, 7px in from the edge. Everything the child presses that is not a book is a circle; the one field she can type in, the search, is a full pill (999px). The parent sheet uses gentle rounding that grows with the element: 8px chips, 10px controls, 12px symbol tiles, 14px cards and dialogs. Video thumbnails in the sheet take 6px; the cover picker's video well takes 8px. Pictograms are 24-unit SVGs with rounded caps and joins, stroke 2 (2.4 on covers), drawn at half the cover size.
+Covers are bound books: nearly square corners on the spine side, slightly rounder on the fore-edge (3px 6px 6px 3px), with a spine of about 13% width (max 30px). Folder covers add an inset frame: a 2px hairline in the cover's foreground at 28% opacity, 7px in from the edge; a photo the parent picks fills that frame in place of the pictogram. Everything the child presses that is not a book is a circle; the one field she can type in, the search, is a full pill (999px). The parent sheet uses gentle rounding that grows with the element: 8px chips, 10px controls, 12px symbol tiles, 14px cards and dialogs. Video thumbnails in the sheet take 6px; the cover picker's video well takes 8px. Pictograms are 24-unit SVGs with rounded caps and joins, stroke 2 (2.4 on covers), drawn at half the cover size.
 
 ## Components
 
@@ -354,7 +354,7 @@ A 140px circle of white at 92% opacity with a filled ink play triangle, shown ce
 - **Focus:** border and a 2px outline turn cobalt.
 
 ### Cards
-White, 1px mist line, 14px radius, 16px padding, 14px internal gap. One card per folder: a header row (cloth chip, name field, add-video, covers-from-a-photo-folder (사진 폴더로 표지 넣기) and delete buttons), then one row per video (80px 4:3 thumbnail and title field; below them move-to select, cover buttons (장면 고르기 or 표지 찾기, 사진으로 표지) and delete), divided by mist lines.
+White, 1px mist line, 14px radius, 16px padding, 14px internal gap. One card per folder: a header row (cloth chip, name field, add-video, covers-from-a-photo-folder (사진 폴더로 표지 넣기), folder cover (폴더 표지 사진, 그림으로 되돌리기) and delete buttons), then one row per video (80px 4:3 thumbnail and title field; below them move-to select, cover buttons (장면 고르기 or 표지 찾기, 사진으로 표지) and delete), divided by mist lines.
 
 ### Folder Chip and Toggle
 The card header's chip is a 44px, 8px-radius square in the folder's cloth with its 26px pictogram; it is a button that opens and closes that folder's video list. Beside the name field, a secondary button in Label weight does the same and carries `aria-expanded`.

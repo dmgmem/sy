@@ -167,7 +167,8 @@ legend { font-weight: 600; margin-bottom: 8px; }
 .swatch input:focus-visible + span, .symbol input:focus-visible + span { outline: 3px solid var(--shelf); outline-offset: 2px; }
 .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
 .fhead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.fhead .chip { width: 44px; height: 44px; flex: none; border: 0; border-radius: 8px; background: var(--cloth); color: var(--cloth-fg); display: grid; place-items: center; font-size: 26px; }
+.fhead .chip { width: 44px; height: 44px; flex: none; border: 0; padding: 0; border-radius: 8px; background: var(--cloth); color: var(--cloth-fg); display: grid; place-items: center; font-size: 26px; overflow: hidden; }
+.fhead .chip img { width: 44px; height: 44px; object-fit: cover; }
 .btn.toggle { font-weight: 600; }
 .fhead input { flex: 1 1 160px; }
 .vrow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
@@ -446,7 +447,7 @@ function bookButton(name, color, inner, onTap) {
 async function showHome() {
   current = null; clearUrls();
   const fs = await allFolders();
-  $('folders').replaceChildren(...fs.map(f => bookButton(f.name, f.color, icon(f.sym), () => openFolder(f, true))));
+  $('folders').replaceChildren(...fs.map(f => bookButton(f.name, f.color, f.thumb ? `<img alt="" src="${keep(f.thumb)}">` : icon(f.sym), () => openFolder(f, true))));
   $('homeEmpty').hidden = fs.length > 0;
   $('folder').hidden = true; $('home').hidden = false; fitFolders();
   if ($('q').value.trim()) search(); // coming back from a video keeps the search results
@@ -663,14 +664,18 @@ async function renderAdmin() {
   for (const f of fs) {
     const card = document.createElement('section'); card.className = 'card';
     const vs = await videosIn(f.id);
-    card.innerHTML = `<div class="fhead"><button class="chip" aria-label="영상 목록 열고 닫기">${icon(f.sym)}</button><input type="text" maxlength="20" aria-label="폴더 이름"><button class="btn toggle"></button><label class="btn primary">갤러리에서 추가<input type="file" accept="video/*" multiple hidden></label><label class="btn">내 파일에서 추가 (원래 이름)<input type="file" multiple hidden data-any></label><label class="btn">사진 폴더로 표지 넣기<input type="file" webkitdirectory multiple hidden data-covers></label><button class="btn danger">폴더 삭제</button></div>`;
+    card.innerHTML = `<div class="fhead"><button class="chip" aria-label="영상 목록 열고 닫기">${f.thumb ? `<img alt="" src="${keep(f.thumb)}">` : icon(f.sym)}</button><input type="text" maxlength="20" aria-label="폴더 이름"><button class="btn toggle"></button><label class="btn primary">갤러리에서 추가<input type="file" accept="video/*" multiple hidden></label><label class="btn">내 파일에서 추가 (원래 이름)<input type="file" multiple hidden data-any></label><label class="btn">사진 폴더로 표지 넣기<input type="file" webkitdirectory multiple hidden data-covers></label><label class="btn">폴더 표지 사진<input type="file" accept="image/*" hidden data-cover></label>${f.thumb ? '<button class="btn" data-uncover>그림으로 되돌리기</button>' : ''}<button class="btn danger">폴더 삭제</button></div>`;
     paint(card.querySelector('.chip'), f.color);
     const nameIn = card.querySelector('input[type=text]'); nameIn.value = f.name;
     nameIn.onchange = async () => { const n = nameIn.value.trim(); if (!n) { nameIn.value = f.name; return; }
       await tx('folders', 'readwrite', t => req(t.objectStore('folders').put({ ...f, name: n }))); f.name = n; status('폴더 이름을 바꿨어요.'); };
     // No accept filter on the second picker: Android then opens the file browser, which keeps real file names; non-videos are skipped here.
+    const saveCover = async (thumb, msg) => { await tx('folders', 'readwrite', t => req(t.objectStore('folders').put({ ...f, thumb }))); status(msg); renderAdmin(); };
+    card.querySelector('[data-cover]').onchange = async e => { const f0 = e.target.files[0]; e.target.value = ''; if (!f0) return;
+      const c = await coverFromImage(f0); c ? saveCover(c, `"${f.name}" 폴더의 표지를 바꿨어요.`) : status('이 사진은 열 수 없어요. 다른 사진을 골라 주세요.'); };
+    if (f.thumb) card.querySelector('[data-uncover]').onclick = () => saveCover(null, `"${f.name}" 폴더의 표지를 그림으로 되돌렸어요.`);
     card.querySelector('[data-covers]').onchange = async e => { await coversFromFolder(f, [...e.target.files]); e.target.value = ''; };
-    card.querySelectorAll('input[type=file]:not([data-covers])').forEach(inp => inp.onchange = e => {
+    card.querySelectorAll('input[type=file]:not([data-covers], [data-cover])').forEach(inp => inp.onchange = e => {
       const all = [...e.target.files], vids = all.filter(x => x.type.startsWith('video/') || /\.(mp4|m4v|mov|webm|mkv|3gp|avi)$/i.test(x.name) || isAudio(x, x.name));
       addVideos(f, vids, e.target, all.length - vids.length);
     });

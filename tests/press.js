@@ -10,7 +10,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   await p.evaluate(() => openAdmin());
   await p.fill('#nfName', '테스트'); await p.click('#newFolder button[type=submit]'); await p.waitForTimeout(400);
   // 30s clip so it keeps playing through the checks
-  await p.locator('#adminFolders .card input[accept]').setInputFiles(path.join(vids, 'long.mp4'));
+  await p.locator('#adminFolders .card input[accept^=video]').setInputFiles(path.join(vids, 'long.mp4'));
   await p.waitForFunction(() => /넣었어요/.test(document.getElementById('status').textContent), null, { timeout: 60000 });
   await p.click('#close'); await p.waitForTimeout(300);
   await p.locator('#folders .book').first().click(); await p.waitForTimeout(500);
